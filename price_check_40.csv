@@ -1,0 +1,41 @@
+#,city,hotel,room shown,board,refundable,per_night_incl_tax,room_per_night_pre_tax,search_vs_page_diff,public_reference,verdict,data_issues
+1,Charlottetown,Canadas Best Value Inn & Suites-Charlottetown,1 Queen Bed with Chandelier Non-Smoking,RO,True,139.6,118.57,0.0,Kayak.ca C$109,in line (<=10%),
+2,Charlottetown,The Arts Hotel,Queen Room,RO,True,230.61,195.88,0.0,Momondo.ca C$147–190,10-20% high,stars_0_or_missing
+3,Charlottetown,Hampton Inn & Suites Charlottetown,2 QUEEN BEDS STANDARD NON-SMOKING,BI,False,176.43,149.15,0.0,Expedia.ca C$117,>20% high,raw_supplier_label
+4,Charlottetown,Holiday Inn Express Hotel & Suites Charlottetown by IHG,2 Queen Beds Standard,BI,False,164.43,144.19,0.0,Hotels.com CA$177 incl tax,in line (<=10%),nontax_labelled_as_tax;raw_supplier_label
+5,Charlottetown,Comfort Inn Charlottetown,"1 King Bed, Nonsmoking, Upgrade",BI,False,167.89,142.6,106.97,no CAD,can't verify,raw_supplier_label;stars_suspect
+6,Halifax,The Barrington Hotel,King Room,RO,True,201.13,196.26,0.0,no CAD,can't verify,nontax_labelled_as_tax;tax_out_of_range
+7,Halifax,The Prince George Hotel,Deluxe King Room,RO,True,373.93,364.88,0.0,HotelsCombined.ca C$282–511,10-20% high,nontax_labelled_as_tax;tax_out_of_range
+8,Halifax,The Lord Nelson Hotel & Suites,Executive King Room,RO,True,382.34,329.93,110.08,HotelsCombined.ca C$286,10-20% high,
+9,Halifax,Hampton Inn by Hilton Halifax Downtown,2 QUEEN BEDS NONSMOKING,RO,True,237.33,204.12,0.0,no CAD,can't verify,raw_supplier_label
+10,Halifax,Best Western Plus Chocolate Lake Hotel - Halifax,2 Queen Beds,BI,False,190.89,186.28,0.0,Kayak.ca C$146–157,10-20% high,nontax_labelled_as_tax;tax_out_of_range
+11,Toronto,DoubleTree by Hilton Toronto Downtown,Two Double Room,RO,True,338.23,280.7,0.0,Hotels.com CA$178,>20% high,raw_supplier_label
+12,Toronto,Town Inn Suites Hotel,Deluxe One Bedroom Suite,RO,False,364.18,309.32,0.0,Expedia.ca CA$208,>20% high,
+13,Toronto,Sheraton Centre Toronto Hotel,Club Queen Room,BI,True,702.07,596.32,0.0,Momondo.ca C$316,>20% high,
+14,Toronto,The Rex Hotel Jazz & Blues Bar,Large Standard room with Double bed and Private Bathroom,RO,True,227.07,189.84,15.09,HotelsCombined.ca C$146 / hotel $140,>20% high,raw_supplier_label
+15,Toronto,Delta Hotels by Marriott Toronto,Two Queen Room with Harbor View,RO,True,713.89,673.53,24.67,Kayak.ca C$246–330,>20% high,nontax_labelled_as_tax;tax_out_of_range
+16,Montreal,Hotel Chrome Montreal Centre-Ville,Standard Two Double Room,RO,False,113.31,109.98,0.0,no CAD; GST/QST missing,can't verify,tax_missing
+17,Montreal,Hotel Bonaventure Montreal,"Junior Suite,1 King Bed and 1 Sofabed",RO,True,794.62,667.78,0.0,Kayak.ca C$295,>20% high,nontax_labelled_as_tax;raw_supplier_label
+18,Montreal,Hotel Faubourg Montreal Centre-Ville Downtown,Studio One Queen Bed,BI,False,155.72,136.32,0.0,Vrbo CA$134,in line (<=10%),nontax_labelled_as_tax
+19,Montreal,Hôtel Saint-Laurent Montréal,One King Studio,RO,False,185.05,179.35,0.0,Expedia.ca CA$163–168; GST/QST missing,10-20% high,tax_missing
+20,Montreal,Hyatt Place Montreal - Downtown,"Room, 2 Queen Beds, City View",RO,False,333.05,287.54,0.0,"Expedia CA$153 incl tax, Nov 22 2026",>20% high,nontax_labelled_as_tax
+21,Vancouver,Pan Pacific Vancouver,Deluxe Harbour King Room,RO,True,652.64,577.19,0.0,HotelsCombined.ca C$461–481,>20% high,nontax_labelled_as_tax
+22,Vancouver,Hotel Willo - previously known YWCA Hotel,"Superior Queen - Queen Beds, Private Bathroom",RO,False,248.83,220.06,0.0,no CAD,can't verify,nontax_labelled_as_tax;no_rating
+23,Vancouver,The Parker Hotel and Rooftop,Deluxe Two Double Room,RO,True,268.21,233.84,0.0,Hotels.com CA$159 incl tax (Nov),>20% high,nontax_labelled_as_tax;raw_supplier_label
+24,Vancouver,Hyatt Regency Vancouver,Two Double Room High Floor,RO,False,499.55,418.57,0.0,CA$250–349 off-peak,>20% high,raw_supplier_label
+25,Vancouver,Century Plaza Hotel,Premium Studio With 2 Double Beds,RO,True,251.55,208.59,0.0,Hotels.com CA$169–178,10-20% high,raw_supplier_label
+26,Quebec City,Hilton Quebec,DELUXE CORNER ONE KING BED RIVER VW,RO,True,780.28,662.75,0.0,HotelsCombined.ca C$341 avg,>20% high,raw_supplier_label
+27,Quebec City,Les Lofts de la Barricade - Par les Lofts Vieux-Québec,Ba303 - Apartment - 2 King Beds with 2 Bathrooms,RO,True,978.36,867.17,0.0,no CAD,can't verify,nontax_labelled_as_tax;tax_out_of_range
+28,Quebec City,Les Lofts du Trésor - Par Les Lofts Vieux-Québec,T303 - Queen Bed Loft,RO,True,891.21,760.07,0.0,Kayak.ca C$168–260,>20% high,
+29,Ottawa,Holiday Inn Express & Suites Downtown Ottawa East by IHG,1 King Standard,BI,False,210.83,177.99,0.0,Kayak.ca C$145,>20% high,nontax_labelled_as_tax;raw_supplier_label
+30,Ottawa,Cartier Place Suite Hotel,Studio Suite,RO,True,311.27,264.39,0.0,Momondo.ca C$224,10-20% high,
+31,Ottawa,Auberge de la Gare,Basic Single Room,BI,True,167.49,142.85,0.0,Momondo.ca C$155,in line (<=10%),
+32,Ottawa,"Le Parc Gatineau, Tapestry Collection by Hilton",2 QUEEN BEDS,RO,False,208.19,176.84,0.0,Hotels.com CA$127,>20% high,raw_supplier_label
+33,Ottawa,Best Western Plus Gatineau-Ottawa Downtown,2 Double Beds,RO,False,194.24,165.66,35.61,Momondo.ca C$152,in line (<=10%),
+34,Calgary,Ramada Plaza by Wyndham Calgary Downtown,"2 Double Beds, Non-Smoking",RO,True,159.55,147.27,0.0,Kayak.ca C$135 (Nov),10-20% high,nontax_labelled_as_tax
+35,Calgary,Days Inn by Wyndham Calgary South,"2 Double Beds, Non-Smoking",BI,True,123.14,111.23,0.0,Kayak.ca C$78–79,>20% high,nontax_labelled_as_tax;duplicate_tax_line
+36,Calgary,Prairie Crest Calgary Airport by IHG,1 Queen Suite Mobility Accessible Tub,BI,False,99.05,90.26,0.0,HotelsCombined.ca C$89–128,in line (<=10%),nontax_labelled_as_tax;raw_supplier_label;tax_out_of_range
+37,Calgary,Holiday Inn Calgary Airport by IHG,Standard Room,RO,False,105.29,93.09,0.0,Kayak.ca C$68–84,>20% high,nontax_labelled_as_tax;raw_supplier_label;tax_out_of_range
+38,Calgary,Hyatt Regency Calgary,2 Queen Beds Room,RO,True,418.15,374.97,0.0,Momondo.ca C$219,>20% high,tax_out_of_range
+39,Quebec City,Hotel Classique,"Superior Room, 1 King Bed with Balcony",RO,True,179.61,157.33,0.0,Travelzoo C$103–159,>20% high,
+40,Quebec City,Repotel Henri IV Québec,"Standard Room, 1 King Bed",RO,True,159.05,135.66,0.0,Kayak.ca C$128–138 (Nov),in line (<=10%),
