@@ -1,4 +1,4 @@
-"""FastAPI entry point.  Dev:  uvicorn app.main:app --reload --port 8000  (from /backend)
+"""FastAPI entry point.  Dev:  uvicorn app.main:app --reload --port 8001  (from /backend)
 
 In production-style runs (`npm run build` in /frontend first), the built SPA is served from /.
 """

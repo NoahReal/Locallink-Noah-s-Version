@@ -48,7 +48,7 @@ cd backend && python -m venv .venv && . .venv/bin/activate && pip install -r req
 ```
 
 ```bash
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:app --reload --port 8001
 ```
 
 The database seeds itself on first start. Reseed any time with `python -m app.seed.seed`.
@@ -59,7 +59,7 @@ Frontend (Node 20+), in a second terminal:
 cd frontend && npm install && npm run dev
 ```
 
-Open http://localhost:5173. The dev server proxies `/api` to the backend.
+Open http://localhost:5174. The dev server proxies `/api` to the backend on port 8001, so it can run next to other projects that use 5173 and 8000.
 
 Optional AI summary: set `ANTHROPIC_API_KEY` before starting the backend. Without it, a template summary is used.
 
