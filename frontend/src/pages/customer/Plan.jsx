@@ -2,15 +2,17 @@ import { ArrowRight, CalendarDays, Clock, ListChecks, Lock, LockOpen, Pencil, Pr
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import FoodImg from '../../components/FoodImg'
+import Hub from '../../components/Hub'
 import { BrandChip, Button, Card, Chip, DealChip, Empty, ErrorBox, OriginChip, Reason, Spinner } from '../../components/ui'
 import { api } from '../../lib/api'
-import { useLoad } from '../../lib/app'
+import { useApp, useLoad } from '../../lib/app'
 import { ALLERGEN_LABELS, CUISINE_LABELS, label, money, weekDates } from '../../lib/format'
 
 const WORDS = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven']
 
 export default function Plan() {
   const nav = useNavigate()
+  const { me } = useApp()
   const { data: plan, loading, error, setData, reload } = useLoad(() => api('/plans/current'), [])
   const [day, setDay] = useState(0)
   const [busy, setBusy] = useState(null)
@@ -51,6 +53,13 @@ export default function Plan() {
 
   return (
     <div>
+      <Hub />
+      {me?.guest && (
+        <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm">
+          <span>You're looking around as a guest: <b>a Halifax family of four with a peanut allergy</b>.</span>
+          <Link to="/setup" className="font-semibold text-primary underline underline-offset-4">Make it yours in 10 questions</Link>
+        </div>
+      )}
       {/* masthead */}
       <header className="flex flex-wrap items-end justify-between gap-6 border-b border-line pb-6">
         <div>
@@ -130,7 +139,7 @@ export default function Plan() {
               <ul className="mt-3">
                 {meal.ingredients.map((i) => (
                   <li key={i.product_id} className="rule-dashed flex items-center gap-3 py-2.5">
-                    <FoodImg kind="products" k={i.key} category={i.category} className="size-10 shrink-0" rounded="rounded-md" />
+                    <FoodImg kind="products" k={i.key} category={i.category} group={i.swap_group || i.group} className="size-10 shrink-0" rounded="rounded-md" />
                     <div className="min-w-0 flex-1">
                       <div className="text-[0.95rem] font-medium leading-snug">{i.name}</div>
                       <div className="text-xs text-muted">{i.in_pantry ? 'From your pantry' : i.swapped_from ? `Safe swap for ${i.swapped_from}` : i.pack_label}</div>

@@ -1,0 +1,71 @@
+import { Clock, Search, ShieldAlert, Tag } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import FoodImg from '../../components/FoodImg'
+import Hub from '../../components/Hub'
+import { Chip, ErrorBox, PageHeader, Spinner } from '../../components/ui'
+import { api } from '../../lib/api'
+import { useLoad } from '../../lib/app'
+import { CUISINE_LABELS, label, money } from '../../lib/format'
+
+export default function Recipes() {
+  const { data, loading, error, reload } = useLoad(() => api('/recipes'), [])
+  const [show, setShow] = useState('fits')
+  const [cuisine, setCuisine] = useState(null)
+  const [q, setQ] = useState('')
+
+  const rows = useMemo(() => (data?.recipes || []).filter((r) =>
+    (show === 'all' || r.fits) && (!cuisine || r.cuisine === cuisine)
+    && (!q || `${r.title} ${r.ingredients.join(' ')}`.toLowerCase().includes(q.toLowerCase()))), [data, show, cuisine, q])
+  const cuisines = [...new Set((data?.recipes || []).map((r) => r.cuisine))].sort()
+
+  if (loading) return <Spinner label="Opening the recipe box…" />
+  if (error) return <ErrorBox error={error} onRetry={reload} />
+  const fitCount = data.recipes.filter((r) => r.fits).length
+
+  return (
+    <div>
+      <Hub />
+      <PageHeader eyebrow={`Priced at ${data.store.name.replace(' (Demo)', '')}`} title="Recipes"
+        actions={<label className="flex h-10 items-center gap-2 rounded-lg border border-line-strong bg-surface px-3"><Search className="size-4 text-muted" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search dishes or ingredients" aria-label="Search recipes" className="w-52 bg-transparent outline-none" /></label>}>
+        {fitCount} of {data.recipes.length} weeknight recipes fit your household right now. Anything with an allergen,
+        a diet clash or too long a cook time is marked, never hidden silently.
+      </PageHeader>
+
+      <div className="mb-6 flex flex-wrap items-center gap-2">
+        <div role="tablist" className="inline-flex rounded-lg bg-surface-2 p-1">
+          {[['fits', 'Fits my household'], ['all', 'All recipes']].map(([id, l]) => (
+            <button key={id} role="tab" aria-selected={show === id} onClick={() => setShow(id)}
+              className={`rounded-md px-3 py-1.5 text-sm font-semibold ${show === id ? 'bg-surface shadow-sm text-ink' : 'text-muted'}`}>{l}</button>
+          ))}
+        </div>
+        {cuisines.map((c) => (
+          <button key={c} onClick={() => setCuisine(cuisine === c ? null : c)} aria-pressed={cuisine === c}
+            className={`rounded-lg border px-3 py-1.5 text-sm font-medium ${cuisine === c ? 'border-primary bg-primary-soft text-primary' : 'border-line-strong hover:border-ink'}`}>
+            {CUISINE_LABELS[c] || label(c)}
+          </button>
+        ))}
+      </div>
+
+      <div className="stagger grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {rows.map((r) => (
+          <Link key={r.id} to={`/recipe/${r.id}`} className={`lift group overflow-hidden rounded-xl border-2 border-ink/80 bg-surface ${r.fits ? '' : 'opacity-70'}`}>
+            <FoodImg k={r.key} alt={r.title} className="aspect-[4/3] border-b-2 border-ink/80" rounded="" />
+            <div className="bg-[#e3f6d8] p-4 dark:bg-primary-soft">
+              <div className="font-serif text-xl font-semibold leading-snug text-ink">{r.title}</div>
+              <p className="mt-1 line-clamp-2 text-sm text-ink/75"><span className="font-semibold">Ingredients:</span> {r.ingredients.join(', ')}</p>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                <Chip className="bg-surface/80 text-ink"><Clock className="size-3" />{r.cook_min} min</Chip>
+                {r.cost != null && <Chip className="bg-surface/80 text-ink">{money(r.cost)}</Chip>}
+                {r.deals > 0 && <Chip className="bg-primary text-surface"><Tag className="size-3" />{r.deals} on deal</Chip>}
+                {!r.fits && <Chip className="bg-danger-soft text-danger"><ShieldAlert className="size-3" />{r.why_not}</Chip>}
+              </div>
+            </div>
+          </Link>
+        ))}
+      </div>
+      {rows.length === 0 && <p className="py-10 text-center text-muted">No recipes match. Try "All recipes" or another cuisine.</p>}
+    </div>
+  )
+}

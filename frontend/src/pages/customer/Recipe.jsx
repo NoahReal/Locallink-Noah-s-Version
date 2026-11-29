@@ -42,7 +42,7 @@ export default function RecipePage() {
               <ul className="space-y-2">
                 {ingredients.map((i) => (
                   <li key={i.id} className="flex items-center gap-3">
-                    <FoodImg kind="products" k={i.key} category={i.category} className="size-10 shrink-0" rounded="rounded-lg" />
+                    <FoodImg kind="products" k={i.key} category={i.category} group={i.swap_group || i.group} className="size-10 shrink-0" rounded="rounded-lg" />
                     <div className="min-w-0 flex-1">
                       <div className="font-semibold text-sm">{i.name}</div>
                       <div className="text-xs text-muted">

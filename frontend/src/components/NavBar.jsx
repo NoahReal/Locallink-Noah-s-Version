@@ -8,7 +8,7 @@ import SearchBox from './SearchBox'
 import { Modal } from './ui'
 
 const LINKS = {
-  customer: [['/plan', 'This week'], ['/list', 'Shopping list'], ['/deals', 'Deals'], ['/tonight', 'Tonight'], ['/stores', 'Stores']],
+  customer: [['/plan', 'This week'], ['/recipes', 'Recipes'], ['/list', 'Shopping list'], ['/budget', 'Budget'], ['/deals', 'Deals'], ['/tonight', 'Tonight']],
   teammate: [['/team', 'Restock'], ['/team/demand', 'Planned demand'], ['/team/markdowns', 'Markdowns'], ['/deals', 'Store deals']],
   admin: [['/admin', 'Overview'], ['/admin/deals', 'Deals'], ['/admin/verification', 'Verification'], ['/admin/products', 'Products'], ['/admin/recipes', 'Recipes'], ['/team', 'Store view']],
   guest: [['/how', 'How it works'], ['/stores', 'Stores']],

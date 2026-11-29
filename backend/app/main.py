@@ -29,12 +29,29 @@ async def _reset_loop(hours: float) -> None:
             log.exception("Demo reset failed")
 
 
+def _schema_outdated() -> bool:
+    """True if the on-disk demo DB is missing a table or column the current code expects."""
+    from sqlalchemy import inspect
+    from sqlmodel import SQLModel
+    insp = inspect(engine)
+    for table in SQLModel.metadata.sorted_tables:
+        if not insp.has_table(table.name):
+            return True
+        have = {c["name"] for c in insp.get_columns(table.name)}
+        if any(c.name not in have for c in table.columns):
+            return True
+    return False
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    stale = DB_PATH.exists() and _schema_outdated()
     init_db()
     with Session(engine) as s:
-        empty = s.exec(select(User)).first() is None
-    if empty:  # first run: build the synthetic demo database automatically
+        empty = stale or s.exec(select(User)).first() is None
+    if stale:
+        log.info("Demo database is from an older version; rebuilding the synthetic data")
+    if empty:  # first run (or older schema): build the synthetic demo database automatically
         from .seed.seed import seed
         seed()
     task = asyncio.create_task(_reset_loop(DEMO_RESET_HOURS)) if DEMO_RESET_HOURS > 0 else None

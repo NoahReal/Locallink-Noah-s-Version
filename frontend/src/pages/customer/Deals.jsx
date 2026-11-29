@@ -65,7 +65,7 @@ export default function Deals() {
         <div className="stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {rows.map((d) => (
             <Card key={d.id} className="lift overflow-hidden flex flex-col">
-              <FoodImg kind="products" k={d.product.key} category={d.product.category} alt={d.product.name} className="h-36" rounded="">
+              <FoodImg kind="products" k={d.product.key} category={d.product.category} group={d.product.swap_group || d.product.group} alt={d.product.name} className="h-36" rounded="">
                 <div className="absolute left-2 top-2 flex gap-1"><DealChip type={d.type} /><OriginChip origin={d.product.origin} /></div>
                 {d.type === 'markdown' && <span className="absolute right-2 top-2 rounded-lg bg-black/60 px-2 py-0.5 text-xs font-semibold text-white flex items-center gap-1"><Clock className="size-3" />{timeLeft(d.ends_at)}</span>}
               </FoodImg>

@@ -55,3 +55,27 @@ def test_customer_teammate_admin_flow():
                      headers={"content-type": "text/plain"}).json()
         assert imp["created"] == 1 and len(imp["errors"]) == 1
         assert c.post("/api/admin/rotate-week").json()["ok"]
+
+
+def test_guest_gets_a_ready_week_in_one_call():
+    seed(n_synthetic=10)
+    with TestClient(app) as c:
+        me = c.post("/api/auth/guest").json()
+        assert me["guest"] and me["role"] == "customer" and me["onboarded"]
+        plan = c.get("/api/plans/current").json()
+        assert plan and len(plan["meals"]) == 5
+        assert plan["household"]["allergens"] == ["peanut"]
+        # guests can't sign in with a password
+        assert c.post("/api/auth/login", json={"email": me["email"], "password": "!"}).status_code == 401
+
+
+def test_recipe_browser_flags_unsafe_recipes():
+    seed(n_synthetic=5)
+    with TestClient(app) as c:
+        c.post("/api/auth/guest")
+        data = c.get("/api/recipes").json()
+        assert len(data["recipes"]) == 38
+        peanut = next(r for r in data["recipes"] if r["key"] == "peanut_noodles")
+        # peanut butter is swapped for sunflower butter, so it still fits, with the swap shown
+        assert peanut["fits"] and any("Sunflower" in s for s in peanut["swaps"])
+        assert any(not r["fits"] for r in data["recipes"])  # e.g. cook time over 35 min

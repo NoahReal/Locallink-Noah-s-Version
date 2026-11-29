@@ -40,10 +40,24 @@ export function AppProvider({ children }) {
     setLargeText(!!m.large_text)
     return m
   }
-  const logout = async () => { await api('/auth/logout', { method: 'POST' }); setMe(null) }
+  const logout = async () => { await api('/auth/logout', { method: 'POST' }); setMe(null); setTourStep(null) }
+  /** One click, no typing: a temporary shopper with a week already planned. */
+  const guest = async () => {
+    const m = await api('/auth/guest', { method: 'POST' })
+    setMe(m)
+    setLargeText(false)
+    return m
+  }
+
+  // Presenter tour: which stop we're on (null = off). Kept per viewer so a refresh doesn't lose the place.
+  const [tourStep, setTourStepState] = useState(() => {
+    const v = readPref('ft-tour', '')
+    return v === '' ? null : Number(v)
+  })
+  const setTourStep = (v) => { setTourStepState(v); writePref('ft-tour', v == null ? '' : String(v)) }
 
   return (
-    <Ctx.Provider value={{ me, meta, refresh, login, logout, theme, setTheme, largeText, setLargeText }}>
+    <Ctx.Provider value={{ me, meta, refresh, login, logout, guest, tourStep, setTourStep, theme, setTheme, largeText, setLargeText }}>
       {children}
     </Ctx.Provider>
   )

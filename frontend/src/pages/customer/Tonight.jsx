@@ -20,7 +20,7 @@ export default function Tonight() {
         {data.markdowns.length === 0 && <p className="text-muted">No markdowns posted yet today. Check back after 4 pm.</p>}
         {data.markdowns.map((m) => (
           <Card key={m.id} className="min-w-[220px] p-3 flex gap-3 items-center">
-            <FoodImg kind="products" k={m.product.key} category={m.product.category} className="size-14 shrink-0" rounded="rounded-lg" />
+            <FoodImg kind="products" k={m.product.key} category={m.product.category} group={m.product.swap_group || m.product.group} className="size-14 shrink-0" rounded="rounded-lg" />
             <div className="min-w-0">
               <div className="font-semibold text-sm truncate">{m.product.name}</div>
               <div className="text-sm"><b className="num">{money(m.deal_price)}</b> <span className="text-muted line-through num">{money(m.regular_price)}</span></div>

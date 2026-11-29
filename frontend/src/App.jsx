@@ -1,14 +1,17 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import DemoTour from './components/DemoTour'
 import NavBar from './components/NavBar'
 import { Spinner } from './components/ui'
 import { APP_BYLINE, APP_NAME, PROTOTYPE_NOTE } from './config'
 import { homeFor, useApp } from './lib/app'
 import Credits from './pages/Credits'
+import Budget from './pages/customer/Budget'
 import Deals from './pages/customer/Deals'
 import List from './pages/customer/List'
 import Plan from './pages/customer/Plan'
 import RecipePage from './pages/customer/Recipe'
+import Recipes from './pages/customer/Recipes'
 import Setup from './pages/customer/Setup'
 import Tonight from './pages/customer/Tonight'
 import Landing from './pages/Landing'
@@ -33,14 +36,15 @@ function Guard({ roles, children }) {
 }
 
 export default function App() {
-  const { me } = useApp()
+  const { me, tourStep } = useApp()
   const loc = useLocation()
-  const bare = loc.pathname === '/setup' // the setup wizard is full-focus, like LocalLink's planner
+  const bare = loc.pathname === '/setup' // the setup questions get a full-focus page
   return (
     <div className="min-h-dvh flex flex-col">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-[3000] focus:m-2 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-white">Skip to content</a>
       <NavBar />
-      <main id="main" className={`flex-1 ${bare ? '' : 'mx-auto w-full max-w-7xl px-4 py-8'}`}>
+      <DemoTour />
+      <main id="main" className={`flex-1 ${bare ? '' : 'mx-auto w-full max-w-7xl px-4 py-8'} ${tourStep != null ? 'pb-48' : ''}`}>
         <div key={loc.pathname} className={bare ? '' : 'anim-page'}>
         <Suspense fallback={<Spinner />}>
         <Routes>
@@ -53,6 +57,8 @@ export default function App() {
           <Route path="/plan" element={<Guard roles={['customer']}><Plan /></Guard>} />
           <Route path="/list" element={<Guard roles={['customer']}><List /></Guard>} />
           <Route path="/tonight" element={<Guard roles={['customer']}><Tonight /></Guard>} />
+          <Route path="/recipes" element={<Guard roles={['customer']}><Recipes /></Guard>} />
+          <Route path="/budget" element={<Guard roles={['customer']}><Budget /></Guard>} />
           <Route path="/deals" element={<Guard><Deals /></Guard>} />
           <Route path="/recipe/:id" element={<Guard><RecipePage /></Guard>} />
           <Route path="/team" element={<Guard roles={['teammate', 'admin']}><TeamRestock /></Guard>} />

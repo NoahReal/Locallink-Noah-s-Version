@@ -16,6 +16,7 @@ class User(SQLModel, table=True):
     role: str = "customer"  # customer | teammate | admin
     store_id: Optional[int] = Field(default=None, foreign_key="store.id")  # teammates: home store
     synthetic: bool = False  # True for generated analytics households (cannot log in)
+    guest: bool = False  # one-click guest session (no password, cleared by the demo reset)
     created_at: NaiveDatetime = Field(default_factory=utcnow)
 
 

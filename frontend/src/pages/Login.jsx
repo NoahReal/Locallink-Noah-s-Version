@@ -1,6 +1,7 @@
-import { HeartHandshake, Store, User } from 'lucide-react'
+import { ArrowRight, HeartHandshake, Loader2, PlayCircle, Store, User } from 'lucide-react'
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { useStartTour } from '../components/DemoTour'
 import { Button, Card, ErrorBox } from '../components/ui'
 import { APP_NAME } from '../config'
 import { api } from '../lib/api'
@@ -10,7 +11,8 @@ const ROLE_ICON = { customer: User, teammate: HeartHandshake, admin: Store }
 const ROLE_TITLE = { customer: 'Shopper accounts', teammate: 'Store teammate', admin: 'Head office admin' }
 
 export default function Login() {
-  const { login, refresh } = useApp()
+  const { login, refresh, guest } = useApp()
+  const tour = useStartTour()
   const nav = useNavigate()
   const loc = useLocation()
   const demo = useLoad(() => api('/auth/demo-accounts'), [])
@@ -37,14 +39,41 @@ export default function Login() {
     try { done(await login(a.email, a.password)) } catch (e2) { setErr(e2) } finally { setBusy(null) }
   }
 
+  const asGuest = async () => {
+    setErr(null); setBusy('guest')
+    try { await guest(); nav('/plan', { replace: true }) } catch (e2) { setErr(e2) } finally { setBusy(null) }
+  }
+
   const groups = ['customer', 'teammate', 'admin'].map((r) => [r, (demo.data || []).filter((a) => a.role === r)])
 
   return (
+    <div>
+    {/* fastest way in: no account, no typing */}
+    <section className="mb-10 grid gap-6 rounded-2xl bg-primary p-6 text-surface sm:p-8 lg:grid-cols-[1.3fr_1fr] lg:items-center">
+      <div>
+        <div className="font-serif italic opacity-80">No account needed</div>
+        <h1 className="display mt-2 text-3xl sm:text-4xl">See it working in under two minutes.</h1>
+        <p className="mt-2 max-w-xl opacity-85">
+          Continue as a guest to get a ready-made week for a Halifax family of four, or take the guided tour through
+          the shopper, store-team and head-office views.
+        </p>
+      </div>
+      <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
+        <button onClick={tour.start} disabled={tour.busy || !!busy}
+          className="inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-6 text-lg font-semibold text-white hover:bg-accent-strong disabled:opacity-60">
+          {tour.busy ? <Loader2 className="size-5 animate-spin" /> : <PlayCircle className="size-5" />} Take the 2-minute tour
+        </button>
+        <button onClick={asGuest} disabled={tour.busy || !!busy}
+          className="inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-lg border border-white/30 px-6 text-lg font-semibold hover:bg-white/10 disabled:opacity-60">
+          {busy === 'guest' ? <Loader2 className="size-5 animate-spin" /> : <ArrowRight className="size-5" />} Continue as guest
+        </button>
+      </div>
+    </section>
     <div className="grid gap-8 lg:grid-cols-[1fr_1.2fr] items-start">
       <Card className="p-6 sm:p-8">
         <div className="kicker">{mode === 'login' ? 'Welcome back' : 'Create account'}</div>
         <h1 className="display mt-2 text-4xl">{mode === 'login' ? `Sign in to ${APP_NAME}` : 'Start planning your week'}</h1>
-        <p className="mt-1 font-serif italic text-muted">by Sobeys · use your demo account or create one</p>
+        <p className="mt-1 font-serif italic text-muted">by Sobeys · or use a demo account</p>
         <form onSubmit={submit} className="mt-6 space-y-4">
           {mode === 'register' && (
             <label className="block"><span className="text-sm font-semibold">First name</span>
@@ -90,6 +119,7 @@ export default function Login() {
           ))}
         </div>
       </div>
+    </div>
     </div>
   )
 }

@@ -49,7 +49,7 @@ export default function Restock() {
           {q.data.queue.map((r, i) => (
             <Card key={r.product.id} className="flex flex-wrap items-center gap-4 p-4 sm:flex-nowrap">
               <span className={`grid size-9 shrink-0 place-items-center rounded-lg font-bold ${i < 3 ? 'bg-danger text-white' : 'bg-surface-2'}`}>{i + 1}</span>
-              <FoodImg kind="products" k={r.product.key} category={r.product.category} className="size-14 shrink-0" rounded="rounded-lg" />
+              <FoodImg kind="products" k={r.product.key} category={r.product.category} group={r.product.swap_group || r.product.group} className="size-14 shrink-0" rounded="rounded-lg" />
               <div className="min-w-0 flex-1">
                 <div className="font-bold">{r.product.name}</div>
                 <div className="text-sm text-muted">{r.aisle_label}</div>

@@ -1,3 +1,5 @@
+import uuid
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 from sqlmodel import Session, select
@@ -6,6 +8,7 @@ from ..auth import current_user, hash_password, make_token, verify_password
 from ..config import COOKIE_NAME, COOKIE_SECURE, JWT_TTL_HOURS
 from ..db import get_session
 from ..models import Household, Store, User
+from ..planner.catalog import generate_for_household
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -40,11 +43,20 @@ def me_json(u: User, session: Session) -> dict:
     h = session.exec(select(Household).where(Household.user_id == u.id)).first()
     store = session.get(Store, u.store_id) if u.store_id else None
     return {
-        "id": u.id, "name": u.name, "email": u.email, "role": u.role,
+        "id": u.id, "name": u.name, "email": u.email, "role": u.role, "guest": u.guest,
         "store": {"id": store.id, "name": store.name} if store else None,
         "onboarded": bool(h and h.completed_onboarding),
         "large_text": bool(h and h.large_text),
     }
+
+
+# Household answers a guest starts with: the Halifax family-of-four example (peanut allergy).
+GUEST_TEMPLATE_EMAIL = "priya@demo.ca"
+COPY_FIELDS = [
+    "adults", "kids", "budget_weekly", "budget_flex_pct", "price_sensitivity", "allergens", "diets", "cuisines",
+    "dislikes", "max_cook_min", "skill", "dinners_per_week", "lunch_leftovers", "city_id", "store_id", "prefer_local",
+    "prefer_points", "reduce_waste", "kid_friendly", "healthy", "pantry",
+]
 
 
 def _set_cookie(resp: Response, u: User) -> None:
@@ -62,6 +74,29 @@ def login(body: LoginIn, resp: Response, session: Session = Depends(get_session)
     u = session.exec(select(User).where(User.email == body.email.strip().lower())).first()
     if not u or u.synthetic or not verify_password(body.password, u.password_hash):
         raise HTTPException(401, "That email and password don't match")
+    _set_cookie(resp, u)
+    return me_json(u, session)
+
+
+@router.post("/guest")
+def guest(resp: Response, session: Session = Depends(get_session)):
+    """One click, no typing: a temporary shopper with a ready-made week, for demos and first visits."""
+    u = User(email=f"guest-{uuid.uuid4().hex[:12]}@guest.invalid", name="Guest", password_hash="!", guest=True)
+    session.add(u)
+    session.flush()
+    h = Household(user_id=u.id, completed_onboarding=True)
+    tpl_user = session.exec(select(User).where(User.email == GUEST_TEMPLATE_EMAIL)).first()
+    tpl = session.exec(select(Household).where(Household.user_id == tpl_user.id)).first() if tpl_user else None
+    if tpl:
+        for f in COPY_FIELDS:
+            setattr(h, f, getattr(tpl, f))
+    else:  # fallback if the template household is missing
+        first = session.exec(select(Store)).first()
+        h.store_id, h.city_id, h.adults, h.kids, h.budget_weekly = first.id, first.city_id, 2, 2, 180
+    session.add(h)
+    session.commit()
+    session.refresh(h)
+    generate_for_household(session, h)  # the week is ready before the page loads
     _set_cookie(resp, u)
     return me_json(u, session)
 

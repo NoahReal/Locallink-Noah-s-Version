@@ -40,7 +40,7 @@ export default function Demand() {
               <tr key={r.product.id} className="border-t border-line">
                 <td className="p-3">
                   <div className="flex items-center gap-3">
-                    <FoodImg kind="products" k={r.product.key} category={r.product.category} className="size-10 shrink-0" rounded="rounded-lg" />
+                    <FoodImg kind="products" k={r.product.key} category={r.product.category} group={r.product.swap_group || r.product.group} className="size-10 shrink-0" rounded="rounded-lg" />
                     <div><div className="font-semibold">{r.product.name}</div><div className="text-xs text-muted">{r.product.category} · usual {r.expected_weekly}/wk</div></div>
                   </div>
                 </td>

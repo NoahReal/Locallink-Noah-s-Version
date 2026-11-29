@@ -36,7 +36,7 @@ export default function Products() {
               <tr key={p.id} className="border-t border-line">
                 <td className="p-3">
                   <div className="flex items-center gap-3">
-                    <FoodImg kind="products" k={p.key} category={p.category} className="size-10 shrink-0" rounded="rounded-lg" />
+                    <FoodImg kind="products" k={p.key} category={p.category} group={p.swap_group || p.group} className="size-10 shrink-0" rounded="rounded-lg" />
                     <div><div className="font-semibold">{p.name}</div><div className="text-xs text-muted">{p.category} · {p.pack_label}</div></div>
                     <OriginChip origin={p.origin} />
                   </div>

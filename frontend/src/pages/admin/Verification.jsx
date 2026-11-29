@@ -27,7 +27,7 @@ export default function Verification() {
           {data.map((row) => (
             <Card key={row.product.id} className="p-5">
               <div className="flex flex-wrap items-center gap-4">
-                <FoodImg kind="products" k={row.product.key} category={row.product.category} className="size-16 shrink-0" rounded="rounded-xl" />
+                <FoodImg kind="products" k={row.product.key} category={row.product.category} group={row.product.swap_group || row.product.group} className="size-16 shrink-0" rounded="rounded-xl" />
                 <div className="flex-1 min-w-0">
                   <div className="font-bold text-lg">{row.product.name}</div>
                   <div className="text-sm text-muted">{row.source} · used in {row.recipes_affected} recipe{row.recipes_affected !== 1 ? 's' : ''}</div>

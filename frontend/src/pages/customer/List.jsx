@@ -2,6 +2,7 @@ import { AlertTriangle, CheckCircle2, Copy, Printer, Repeat2, ShoppingBag, Shopp
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import FoodImg from '../../components/FoodImg'
+import Hub from '../../components/Hub'
 import { BrandChip, Button, Card, Chip, DealChip, Empty, ErrorBox, Modal, OriginChip, PageHeader, Spinner } from '../../components/ui'
 import { api } from '../../lib/api'
 import { useLoad } from '../../lib/app'
@@ -53,6 +54,7 @@ export default function List() {
 
   return (
     <div>
+      <Hub />
       <PageHeader eyebrow={L.store.name.replace(' (Demo)', '')} title="Shopping list"
         actions={<>
           <Button variant="ghost" onClick={() => window.print()}><Printer className="size-4" />Print</Button>
@@ -75,7 +77,7 @@ export default function List() {
                   <li key={it.id} className={`flex flex-wrap items-center gap-3 border-t border-line px-4 py-3 sm:flex-nowrap ${it.checked ? 'opacity-55' : ''}`}>
                     <label className="flex flex-1 min-w-0 cursor-pointer items-center gap-3">
                       <input type="checkbox" checked={it.checked} onChange={() => toggle(it)} className="size-5 accent-[var(--primary)]" aria-label={`Got ${it.product.name}`} />
-                      <FoodImg kind="products" k={it.product.key} category={it.product.category} className="size-12 shrink-0" rounded="rounded-lg" />
+                      <FoodImg kind="products" k={it.product.key} category={it.product.category} group={it.product.swap_group || it.product.group} className="size-12 shrink-0" rounded="rounded-lg" />
                       <span className="min-w-0">
                         <span className={`block font-semibold ${it.checked ? 'line-through' : ''}`}>{it.packs > 1 ? `${it.packs} × ` : ''}{it.product.name}</span>
                         <span className="block text-sm text-muted">
@@ -133,7 +135,7 @@ export default function List() {
               <ul className="space-y-2">
                 {swap.subs.map((s) => (
                   <li key={s.product_id} className="flex items-center gap-3 rounded-xl border border-line p-3">
-                    <FoodImg kind="products" k={s.key} category={s.category} className="size-12 shrink-0" rounded="rounded-lg" />
+                    <FoodImg kind="products" k={s.key} category={s.category} group={s.swap_group || s.group} className="size-12 shrink-0" rounded="rounded-lg" />
                     <div className="min-w-0 flex-1">
                       <div className="font-semibold">{s.name}</div>
                       <div className="text-sm text-muted">{s.aisle_label}</div>

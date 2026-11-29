@@ -76,7 +76,7 @@ export default function Markdowns() {
             <div className="stagger grid gap-3 sm:grid-cols-2">
               {data.markdowns.map((m) => (
                 <Card key={m.id} className="flex items-center gap-3 p-3">
-                  <FoodImg kind="products" k={m.product.key} category={m.product.category} className="size-14 shrink-0" rounded="rounded-lg" />
+                  <FoodImg kind="products" k={m.product.key} category={m.product.category} group={m.product.swap_group || m.product.group} className="size-14 shrink-0" rounded="rounded-lg" />
                   <div className="min-w-0 flex-1">
                     <div className="font-semibold truncate">{m.product.name}</div>
                     <div className="text-sm"><b className="num">{money(m.deal_price)}</b> <span className="text-muted line-through num">{money(m.regular_price)}</span></div>

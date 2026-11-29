@@ -1,10 +1,12 @@
-import { ArrowRight, MapPin } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { ArrowRight, Loader2, MapPin, PlayCircle } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useStartTour } from '../components/DemoTour'
 import FoodImg from '../components/FoodImg'
 import MapView from '../components/MapView'
 import { APP_BYLINE, APP_NAME } from '../config'
 import { api } from '../lib/api'
-import { useLoad } from '../lib/app'
+import { useApp, useLoad } from '../lib/app'
 
 const SAMPLE_WEEK = [
   { day: 'Mon', k: 'pei_mussels', title: 'PEI mussels in garlic butter', note: 'Mussels 30% off tonight', protein: 'shellfish' },
@@ -16,6 +18,14 @@ const SAMPLE_WEEK = [
 
 export default function Landing() {
   const stores = useLoad(() => api('/stores'), [])
+  const tour = useStartTour()
+  const { guest } = useApp()
+  const nav = useNavigate()
+  const [guestBusy, setGuestBusy] = useState(false)
+  const asGuest = async () => {
+    setGuestBusy(true)
+    try { await guest(); nav('/plan') } finally { setGuestBusy(false) }
+  }
   return (
     <div className="-mt-8 -mx-4">
       {/* HERO: editorial split */}
@@ -30,10 +40,12 @@ export default function Landing() {
             a week of dinners that fits your budget and your family's allergies, with one shopping list in aisle order.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Link to="/login" className="inline-flex h-12 items-center gap-2 rounded-lg bg-accent px-6 text-[1.05rem] font-semibold text-white hover:bg-accent-strong">
-              Plan my week <ArrowRight className="size-4" />
-            </Link>
-            <a href="#how" className="inline-flex h-12 items-center rounded-lg border border-line-strong px-6 font-semibold hover:bg-surface-2">How it works</a>
+            <button onClick={tour.start} disabled={tour.busy || guestBusy} className="inline-flex h-12 items-center gap-2 rounded-lg bg-accent px-6 text-[1.05rem] font-semibold text-white hover:bg-accent-strong disabled:opacity-60">
+              {tour.busy ? <Loader2 className="size-4 animate-spin" /> : <PlayCircle className="size-4" />} Take the 2-minute tour
+            </button>
+            <button onClick={asGuest} disabled={tour.busy || guestBusy} className="inline-flex h-12 items-center gap-2 rounded-lg border border-line-strong px-6 font-semibold hover:bg-surface-2 disabled:opacity-60">
+              {guestBusy ? <Loader2 className="size-4 animate-spin" /> : null} Continue as guest <ArrowRight className="size-4" />
+            </button>
           </div>
           <dl className="mt-10 grid max-w-lg grid-cols-3 gap-6 border-t border-line pt-6">
             {[['10', 'quick questions'], ['5 min', 'to a full week'], ['11', 'Maritime cities']].map(([n, l]) => (
@@ -43,8 +55,8 @@ export default function Landing() {
         </div>
         {/* photo collage */}
         <div className="anim-rise relative h-[440px] sm:h-[520px]">
-          <FoodImg k="salmon_maple" protein="fish" alt="Maple-glazed salmon" className="zoom-img absolute right-0 top-0 h-[66%] w-[72%] shadow-xl" rounded="rounded-2xl" />
-          <FoodImg k="haddock_chowder" protein="fish" alt="Haddock chowder" className="zoom-img absolute bottom-0 left-0 h-[52%] w-[54%] shadow-xl ring-8 ring-bg" rounded="rounded-2xl" />
+          <FoodImg k="salmon_maple" alt="Maple-glazed salmon" className="zoom-img absolute right-0 top-0 h-[66%] w-[72%] border-2 border-ink/80 shadow-xl" rounded="rounded-2xl" />
+          <FoodImg k="haddock_chowder" alt="Haddock chowder" className="zoom-img absolute bottom-0 left-0 h-[52%] w-[54%] border-2 border-ink/80 shadow-xl ring-8 ring-bg" rounded="rounded-2xl" />
           <div className="card absolute bottom-6 right-2 w-60 p-4">
             <div className="font-serif italic text-sm text-accent">Tonight at Spring Garden</div>
             <div className="mt-1 font-semibold leading-snug">PEI mussels, 30% off until close</div>
@@ -66,7 +78,7 @@ export default function Landing() {
           <ol className="stagger mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {SAMPLE_WEEK.map((m) => (
               <li key={m.day}>
-                <FoodImg k={m.k} protein={m.protein} alt={m.title} className="zoom-img aspect-[4/5]" rounded="rounded-xl" />
+                <FoodImg k={m.k} alt={m.title} className="zoom-img aspect-[4/5] border-2 border-ink/80" rounded="rounded-xl" />
                 <div className="mt-3 font-serif italic text-accent">{m.day}</div>
                 <div className="font-serif text-lg font-semibold leading-snug">{m.title}</div>
                 <div className="mt-1 text-sm text-muted">{m.note}</div>

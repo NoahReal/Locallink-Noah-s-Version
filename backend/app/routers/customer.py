@@ -409,6 +409,27 @@ def tonight(user: User = Depends(customer), session: Session = Depends(get_sessi
     return {"store": store_json(store, session), "markdowns": md_deals, "ideas": ideas[:6]}
 
 
+@router.get("/recipes")
+def recipe_list(user: User = Depends(customer), session: Session = Depends(get_session)):
+    """Recipe browser: every recipe, priced at the shopper's store and checked against their household."""
+    h = _household(session, user)
+    store = session.get(Store, h.store_id) if h.store_id else session.exec(select(Store)).first()
+    cat = load_catalog(session, store)
+    prof = profile_of(h)
+    names = {p.id: p.name for p in cat.products.values()}
+    rows = []
+    for r in session.exec(select(Recipe).order_by(Recipe.title)).all():
+        rr, why = resolve(cat.recipes[r.id], cat, prof)
+        ings = [names[pid] for pid, _ in cat.recipes[r.id].ingredients]
+        deals = sum(1 for p, _ in rr.lines if p.deal_price is not None) if rr else 0
+        rows.append({
+            **recipe_json(r), "ingredients": ings, "fits": rr is not None, "why_not": why or None,
+            "cost": portion_cost(rr) if rr else None, "deals": deals,
+            "swaps": [f"{a.name} for {b.name}" for a, b, _ in rr.swaps] if rr else [],
+        })
+    return {"store": store_json(store, session), "recipes": rows}
+
+
 @router.get("/recipes/{recipe_id}")
 def recipe_detail(recipe_id: int, user: User = Depends(current_user), session: Session = Depends(get_session)):
     r = session.get(Recipe, recipe_id)
