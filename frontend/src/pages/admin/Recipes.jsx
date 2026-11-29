@@ -20,7 +20,7 @@ export default function Recipes() {
           <Link key={r.id} to={`/recipe/${r.id}`} className="card lift overflow-hidden hover:border-primary">
             <FoodImg k={r.key} protein={r.protein} alt={r.title} className="h-36" rounded="" />
             <div className="p-4">
-              <div className="font-bold leading-tight">{r.title}</div>
+              <div className="font-serif text-lg font-semibold leading-snug">{r.title}</div>
               <div className="mt-2 flex flex-wrap gap-1">
                 <Chip>{CUISINE_LABELS[r.cuisine] || label(r.cuisine)}</Chip>
                 <Chip><Clock className="size-3" />{r.cook_min} min</Chip>

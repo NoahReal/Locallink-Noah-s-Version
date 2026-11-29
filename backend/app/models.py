@@ -103,6 +103,7 @@ class Product(SQLModel, table=True):
     origin: str = "import"  # local_atlantic | canadian | import
     aisle: str = "A1"
     perishable: bool = False
+    brand: str = ""  # "Compliments" = Sobeys' own label
 
 
 class ProductTag(SQLModel, table=True):

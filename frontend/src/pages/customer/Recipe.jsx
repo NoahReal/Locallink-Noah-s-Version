@@ -26,7 +26,7 @@ export default function RecipePage() {
             {r.kid_friendly && <Chip>Kid-friendly</Chip>}
             {r.healthy && <Chip className="bg-ok-soft text-ok">Healthier pick</Chip>}
           </div>
-          <h1 className="mt-3 text-3xl font-extrabold">{r.title}</h1>
+          <h1 className="display mt-3 text-4xl">{r.title}</h1>
           {verdict && (
             <div className={`mt-4 flex items-start gap-2 rounded-xl p-4 ${verdict.ok ? 'bg-ok-soft text-ok' : 'bg-danger-soft text-danger'}`}>
               {verdict.ok ? <ShieldCheck className="size-5 shrink-0" /> : <ShieldAlert className="size-5 shrink-0" />}
@@ -38,7 +38,7 @@ export default function RecipePage() {
           )}
           <div className="mt-6 grid gap-8 md:grid-cols-2">
             <div>
-              <h2 className="font-bold text-lg mb-3">Ingredients (4 servings)</h2>
+              <h2 className="font-serif text-xl font-semibold mb-3">Ingredients (4 servings)</h2>
               <ul className="space-y-2">
                 {ingredients.map((i) => (
                   <li key={i.id} className="flex items-center gap-3">
@@ -57,10 +57,10 @@ export default function RecipePage() {
               </ul>
             </div>
             <div>
-              <h2 className="font-bold text-lg mb-3">Steps</h2>
+              <h2 className="font-serif text-xl font-semibold mb-3">Steps</h2>
               <ol className="space-y-3">
                 {r.steps.map((s, i) => (
-                  <li key={i} className="flex gap-3"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-white text-sm font-bold">{i + 1}</span><span>{s}</span></li>
+                  <li key={i} className="flex gap-3"><span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary text-white text-sm font-bold">{i + 1}</span><span>{s}</span></li>
                 ))}
               </ol>
             </div>

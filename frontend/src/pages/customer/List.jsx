@@ -1,8 +1,8 @@
-import { AlertTriangle, CheckCircle2, Printer, Repeat2, ShoppingCart } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Copy, Printer, Repeat2, ShoppingBag, ShoppingCart } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import FoodImg from '../../components/FoodImg'
-import { Button, Card, Chip, DealChip, Empty, ErrorBox, Modal, OriginChip, PageHeader, Spinner } from '../../components/ui'
+import { BrandChip, Button, Card, Chip, DealChip, Empty, ErrorBox, Modal, OriginChip, PageHeader, Spinner } from '../../components/ui'
 import { api } from '../../lib/api'
 import { useLoad } from '../../lib/app'
 import { label, money } from '../../lib/format'
@@ -13,6 +13,8 @@ export default function List() {
   const [swap, setSwap] = useState(null) // {item, subs, reported}
   const [busy, setBusy] = useState(null)
   const [err, setErr] = useState(null)
+  const [voila, setVoila] = useState(false)
+  const [copied, setCopied] = useState(false)
 
   if (plan.loading || list.loading) return <Spinner label="Loading your list…" />
   if (plan.error || list.error) return <ErrorBox error={plan.error || list.error} />
@@ -44,10 +46,18 @@ export default function List() {
     catch (e) { setErr(e) } finally { setBusy(null) }
   }
 
+  const asText = () => L.groups.map((g) => `${g.label}\n${g.items.map((i) => `  [ ] ${i.packs > 1 ? `${i.packs} x ` : ''}${i.product.name} (${money(i.line_total)})`).join('\n')}`).join('\n\n')
+  const copyList = async () => {
+    try { await navigator.clipboard.writeText(asText()); setCopied(true) } catch { setCopied(false) }
+  }
+
   return (
     <div>
       <PageHeader eyebrow={L.store.name.replace(' (Demo)', '')} title="Shopping list"
-        actions={<Button variant="ghost" onClick={() => window.print()}><Printer className="size-4" />Print my list</Button>}>
+        actions={<>
+          <Button variant="ghost" onClick={() => window.print()}><Printer className="size-4" />Print</Button>
+          <Button variant="accent" onClick={() => setVoila(true)}><ShoppingBag className="size-4" />Order with Voilà</Button>
+        </>}>
         Sorted in walking order by aisle. {items.length} items · {done} in the cart.
       </PageHeader>
       <ErrorBox error={err} />
@@ -57,7 +67,7 @@ export default function List() {
           {L.groups.map((g) => (
             <Card key={g.aisle} className="overflow-hidden">
               <div className="flex items-center justify-between bg-surface-2 px-5 py-3">
-                <h2 className="font-bold">{g.label}</h2>
+                <h2 className="font-serif text-lg font-semibold">{g.label}</h2>
                 <span className="text-sm text-muted">{g.items.filter((i) => i.checked).length}/{g.items.length}</span>
               </div>
               <ul>
@@ -73,7 +83,7 @@ export default function List() {
                           {it.swapped_from && <> · swapped from {it.swapped_from}</>}
                           {it.leftover_pct >= 40 && <> · about {it.leftover_pct}% left over for next week</>}
                         </span>
-                        <span className="mt-1 flex flex-wrap gap-1"><DealChip type={it.deal_type} /><OriginChip origin={it.product.origin} /></span>
+                        <span className="mt-1 flex flex-wrap gap-1"><DealChip type={it.deal_type} /><BrandChip brand={it.product.brand} /><OriginChip origin={it.product.origin} /></span>
                       </span>
                     </label>
                     <div className="ml-auto flex items-center gap-3">
@@ -82,9 +92,9 @@ export default function List() {
                         {it.deal_type && it.regular_price > it.unit_price && <div className="text-xs text-muted line-through num">{money(it.regular_price * it.packs)}</div>}
                       </div>
                       <div className="flex gap-1 no-print">
-                        <button title="Swap for something else" aria-label={`Swap ${it.product.name}`} onClick={() => openSwap(it, false)} className="grid size-9 place-items-center rounded-full border border-line hover:bg-surface-2"><Repeat2 className="size-4" /></button>
+                        <button title="Swap for something else" aria-label={`Swap ${it.product.name}`} onClick={() => openSwap(it, false)} className="grid size-9 place-items-center rounded-lg border border-line hover:bg-surface-2"><Repeat2 className="size-4" /></button>
                         <button title="Shelf is empty" aria-label={`Report ${it.product.name} out of stock`} onClick={() => openSwap(it, true)} disabled={busy === it.id}
-                          className="grid size-9 place-items-center rounded-full border border-line text-danger hover:bg-danger-soft"><AlertTriangle className="size-4" /></button>
+                          className="grid size-9 place-items-center rounded-lg border border-line text-danger hover:bg-danger-soft"><AlertTriangle className="size-4" /></button>
                       </div>
                     </div>
                   </li>
@@ -96,8 +106,8 @@ export default function List() {
 
         <aside className="space-y-4 lg:sticky lg:top-20 self-start">
           <Card className="p-5">
-            <div className="eyebrow">Total</div>
-            <div className="mt-1 text-4xl font-extrabold num">{money(L.total)}</div>
+            <div className="kicker">Total</div>
+            <div className="mt-1 font-serif text-5xl font-semibold num">{money(L.total)}</div>
             <div className="text-sm text-muted">Regular price {money(L.regular_total)}</div>
             <div className="mt-3 rounded-xl bg-ok-soft px-4 py-3 font-semibold text-ok">You save {money(L.savings)} this week</div>
             <div className="mt-3 text-sm text-muted">Budget {money(L.budget)} · {L.total <= L.budget ? `${money(L.budget - L.total)} to spare` : `${money(L.total - L.budget)} over`}</div>
@@ -142,6 +152,20 @@ export default function List() {
             )}
           </div>
         )}
+      </Modal>
+
+      <Modal open={voila} onClose={() => { setVoila(false); setCopied(false) }} title="Order with Voilà by Sobeys">
+        <p className="leading-relaxed">
+          In the pilot, this button sends your whole list ({items.length} items, {money(L.total)}) straight into your
+          <b> Voilà by Sobeys</b> cart, with this week's deal prices and your Scene+ card attached, ready for delivery or pickup.
+        </p>
+        <div className="mt-4 rounded-lg border border-gold/40 bg-gold-soft px-4 py-3 text-sm text-gold">
+          This prototype isn't connected to Voilà yet, so no order is placed. You can copy the list or print it for now.
+        </div>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Button onClick={copyList}><Copy className="size-4" />{copied ? 'Copied' : 'Copy list'}</Button>
+          <Button variant="ghost" onClick={() => window.print()}><Printer className="size-4" />Print</Button>
+        </div>
       </Modal>
     </div>
   )

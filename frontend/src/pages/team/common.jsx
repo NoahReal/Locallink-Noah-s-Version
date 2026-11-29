@@ -14,7 +14,7 @@ export function useStoreParam() {
 export function StorePicker({ sid, setSid }) {
   const stores = useLoad(() => api('/stores'), [])
   return (
-    <select value={sid} onChange={(e) => setSid(e.target.value)} aria-label="Store" className="h-10 rounded-full border border-line bg-surface px-4 font-semibold">
+    <select value={sid} onChange={(e) => setSid(e.target.value)} aria-label="Store" className="h-10 rounded-lg border border-line bg-surface px-4 font-semibold">
       <option value="">Sobeys Spring Garden (Demo)</option>
       {(stores.data || []).filter((s) => s.id !== 1).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
     </select>

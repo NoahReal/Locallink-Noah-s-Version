@@ -3,8 +3,8 @@ import {
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
-// Local copies of Wikimedia Commons images live in /public/img/<kind>/<key>.jpg with their
-// attribution in /img/credits.json. Anything not imported yet falls back to a clean icon tile.
+// Local copies of licensed photos live in /public/img/<kind>/<key>.jpg with their attribution
+// in /img/credits.json (shown on the Credits page). Anything missing falls back to an icon tile.
 let creditsPromise = null
 export function loadCredits() {
   if (!creditsPromise) {
@@ -26,9 +26,10 @@ const CATEGORY_ICON = {
 }
 const PROTEIN_ICON = { fish: Fish, shellfish: Fish }
 
+// palette-matched placeholder tiles (forest, terracotta, mustard, sage, slate, clay)
 const TONES = [
-  'from-[#0f7d70] to-[#0b3b36]', 'from-[#b9471b] to-[#5c1f0c]', 'from-[#2a5d8f] to-[#14273d]',
-  'from-[#8a6d1d] to-[#3b2e0b]', 'from-[#4d6b2a] to-[#1f2d11]', 'from-[#5b4a8a] to-[#241c3b]',
+  'from-[#2c5a45] to-[#1a3a2b]', 'from-[#c4573a] to-[#8e3420]', 'from-[#b88a2a] to-[#7d5c14]',
+  'from-[#7c9a7e] to-[#4e6b51]', 'from-[#51606b] to-[#2f3a42]', 'from-[#a8745a] to-[#6e4633]',
 ]
 
 export default function FoodImg({ kind = 'recipes', k, category, protein, alt = '', className = '', rounded = 'rounded-xl', children }) {
@@ -46,13 +47,13 @@ export default function FoodImg({ kind = 'recipes', k, category, protein, alt = 
     <div className={`relative overflow-hidden ${rounded} ${className}`}>
       {showImg ? (
         <img
-          src={`/img/${id}.jpg`} alt={alt} loading="lazy" onError={() => setFailed(true)} onLoad={() => setLoaded(true)}
+          src={credit.url || `/img/${id}.jpg`} alt={alt} loading="lazy" onError={() => setFailed(true)} onLoad={() => setLoaded(true)}
           className={`img-fade absolute inset-0 size-full object-cover ${loaded ? 'loaded' : ''}`}
-          title={`Photo: ${credit.artist}, ${credit.license} (Wikimedia Commons)`}
+          title={`Photo by ${credit.artist} on ${credit.source || 'Wikimedia Commons'}`}
         />
       ) : (
         <div className={`absolute inset-0 grid place-items-center bg-gradient-to-br ${tone}`} role={alt ? 'img' : undefined} aria-label={alt || undefined}>
-          <Icon className="size-[38%] max-h-14 max-w-14 text-white/70" strokeWidth={1.5} aria-hidden />
+          <Icon className="size-[34%] max-h-12 max-w-12 text-white/75" strokeWidth={1.25} aria-hidden />
         </div>
       )}
       {children}

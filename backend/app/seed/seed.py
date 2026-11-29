@@ -14,7 +14,7 @@ from ..models import (City, Deal, Household, MealPlan, MissingReport, Product, P
                       RecipeIngredient, Store, StoreInventory, User)
 from ..planner.catalog import load_catalog, profile_of, save_plan, week_start
 from ..planner.engine import build_plan
-from .data import (ALLERGENS, PANTRY_STAPLES, CITIES, CUISINES, KIND_DIETS, PENDING_REVIEW, PRODUCTS, RECIPES,
+from .data import (ALLERGENS, COMPLIMENTS, PANTRY_STAPLES, CITIES, CUISINES, KIND_DIETS, PENDING_REVIEW, PRODUCTS, RECIPES,
                    STORES)
 
 ORIGIN = {"L": "local_atlantic", "C": "canadian", "I": "import"}
@@ -91,7 +91,8 @@ def seed(n_synthetic: int = 240) -> None:
         prods = {}
         for (key, name, cat, group, pack, price, origin, aisle, _icon, perish, kind, allergens) in PRODUCTS:
             p = Product(key=key, name=name, category=cat, swap_group=group, pack_label=pack,
-                        regular_price=price, origin=ORIGIN[origin], aisle=aisle, perishable=perish)
+                        regular_price=price, origin=ORIGIN[origin], aisle=aisle, perishable=perish,
+                        brand="Compliments" if key in COMPLIMENTS else "")
             s.add(p)
             prods[key] = (p, kind, allergens)
         s.flush()

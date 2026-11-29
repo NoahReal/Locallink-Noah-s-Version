@@ -59,8 +59,8 @@ export default function Stores() {
             <Card className="overflow-hidden grid sm:grid-cols-[220px_1fr]">
               <FoodImg kind="cities" k={city.name} alt={city.name} className="h-40 sm:h-full" rounded="" />
               <div className="p-5">
-                <div className="eyebrow">{city.province}</div>
-                <h2 className="text-2xl font-extrabold">{city.name}</h2>
+                <div className="kicker">{city.province}</div>
+                <h2 className="display text-3xl">{city.name}</h2>
                 <p className="text-muted text-sm mt-1">Metro population about {city.population.toLocaleString()} (2021 census, approximate)</p>
               </div>
             </Card>

@@ -24,7 +24,7 @@ export default function Products() {
   return (
     <div>
       <PageHeader eyebrow="Head office" title="Product catalogue"
-        actions={<label className="flex h-10 items-center gap-2 rounded-full border border-line bg-surface px-4"><Search className="size-4 text-muted" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter" aria-label="Filter products" className="bg-transparent outline-none w-40" /></label>}>
+        actions={<label className="flex h-10 items-center gap-2 rounded-lg border border-line bg-surface px-4"><Search className="size-4 text-muted" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter" aria-label="Filter products" className="bg-transparent outline-none w-40" /></label>}>
         {data.length} synthetic products. Regular prices are editable (click a price). Stock flags roll up across all demo stores.
       </PageHeader>
       <ErrorBox error={err} />

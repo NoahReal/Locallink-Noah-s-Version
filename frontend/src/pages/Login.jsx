@@ -42,8 +42,9 @@ export default function Login() {
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_1.2fr] items-start">
       <Card className="p-6 sm:p-8">
-        <div className="eyebrow">{mode === 'login' ? 'Welcome back' : 'Create account'}</div>
-        <h1 className="mt-2 text-3xl font-extrabold">{mode === 'login' ? `Sign in to ${APP_NAME}` : 'Start planning your week'}</h1>
+        <div className="kicker">{mode === 'login' ? 'Welcome back' : 'Create account'}</div>
+        <h1 className="display mt-2 text-4xl">{mode === 'login' ? `Sign in to ${APP_NAME}` : 'Start planning your week'}</h1>
+        <p className="mt-1 font-serif italic text-muted">by Sobeys · use your demo account or create one</p>
         <form onSubmit={submit} className="mt-6 space-y-4">
           {mode === 'register' && (
             <label className="block"><span className="text-sm font-semibold">First name</span>
@@ -65,8 +66,8 @@ export default function Login() {
       </Card>
 
       <div>
-        <div className="eyebrow">Demo mode</div>
-        <h2 className="mt-2 text-2xl font-extrabold">One tap into any persona</h2>
+        <div className="kicker">Demo mode</div>
+        <h2 className="display mt-2 text-3xl">One tap into any persona</h2>
         <p className="text-muted mt-1">Each account is seeded with synthetic data so the pitch flows without typing.</p>
         <div className="mt-5 space-y-5">
           {groups.map(([role, list]) => list.length > 0 && (

@@ -33,6 +33,7 @@ class P:  # product view
     deal_type: str | None = None
     deal_id: int | None = None
     scene_points: int = 0
+    brand: str = ""
 
     @property
     def unit_price(self) -> float:
@@ -161,7 +162,8 @@ def substitutes(p: P, cat: Catalog, prof: Profile) -> list[P]:
         q for q in cat.products.values()
         if q.swap_group == p.swap_group and q.id != p.id and product_ok(q, prof)[0]
     ]
-    return sorted(out, key=lambda q: q.unit_price)
+    # cheapest first; on a price tie prefer Sobeys' own Compliments label
+    return sorted(out, key=lambda q: (round(q.unit_price, 2), q.brand != "Compliments"))
 
 
 def resolve(recipe: R, cat: Catalog, prof: Profile) -> tuple[ResolvedRecipe | None, str]:

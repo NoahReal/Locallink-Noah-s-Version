@@ -44,8 +44,8 @@ export default function Verification() {
                       <div className="font-semibold mt-1">{t.tag_type === 'allergen' ? ALLERGEN_LABELS[t.tag] : DIET_LABELS[t.tag]}</div>
                     </div>
                     <div className="flex gap-1">
-                      <button aria-label={`Approve ${t.tag}`} disabled={!!busy} onClick={() => run(t.id, () => api(`/admin/verification/${t.id}`, { method: 'POST', body: { approve: true } }))} className="grid size-9 place-items-center rounded-full bg-ok-soft text-ok"><Check className="size-4" /></button>
-                      <button aria-label={`Reject ${t.tag}`} disabled={!!busy} onClick={() => run(t.id, () => api(`/admin/verification/${t.id}`, { method: 'POST', body: { approve: false } }))} className="grid size-9 place-items-center rounded-full bg-danger-soft text-danger"><X className="size-4" /></button>
+                      <button aria-label={`Approve ${t.tag}`} disabled={!!busy} onClick={() => run(t.id, () => api(`/admin/verification/${t.id}`, { method: 'POST', body: { approve: true } }))} className="grid size-9 place-items-center rounded-lg bg-ok-soft text-ok"><Check className="size-4" /></button>
+                      <button aria-label={`Reject ${t.tag}`} disabled={!!busy} onClick={() => run(t.id, () => api(`/admin/verification/${t.id}`, { method: 'POST', body: { approve: false } }))} className="grid size-9 place-items-center rounded-lg bg-danger-soft text-danger"><X className="size-4" /></button>
                     </div>
                   </div>
                 ))}

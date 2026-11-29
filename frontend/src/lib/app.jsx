@@ -14,7 +14,7 @@ function writePref(key, value) {
 export function AppProvider({ children }) {
   const [me, setMe] = useState(undefined) // undefined = loading, null = signed out
   const [meta, setMeta] = useState(null)
-  const [theme, setTheme] = useState(() => readPref('ft-theme', 'dark'))
+  const [theme, setTheme] = useState(() => readPref('ft-theme', 'light'))
   const [largeText, setLargeText] = useState(() => readPref('ft-large', '0') === '1')
 
   useEffect(() => { document.documentElement.dataset.theme = theme; writePref('ft-theme', theme) }, [theme])

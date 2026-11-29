@@ -52,7 +52,7 @@ def load_catalog(session: Session, store: Store) -> Catalog:
             allergens={t.tag for t in pt if t.tag_type == "allergen"},
             diets={t.tag for t in pt if t.tag_type == "diet" and t.verified},
             reviewed=all(t.verified for t in pt),
-            in_stock=i.in_stock if i else True, push=round(push, 2),
+            in_stock=i.in_stock if i else True, push=round(push, 2), brand=p.brand,
         )
     for d in active_deals(session, store):
         p = products.get(d.product_id)

@@ -183,6 +183,13 @@ PRODUCTS = [
 # conservatively excluded for households with allergies until approved).
 PENDING_REVIEW = {"curry_paste", "pesto", "gf_bread", "coconut_aminos"}
 
+# Sobeys' own label. Prices in the demo data are synthetic.
+COMPLIMENTS = {
+    "spaghetti", "penne", "rice", "marinara", "crushed_tomatoes", "chickpeas", "black_beans", "chicken_broth",
+    "veg_broth", "frozen_peas", "frozen_corn", "stir_fry_veg", "mozzarella", "cheddar", "butter", "sour_cream",
+    "flour", "salsa", "tortillas", "taco_seasoning",
+}
+
 # key, title, cuisine, protein, minutes, difficulty, kid_friendly, healthy, emoji,
 # ingredients [(product_key, packs_for_4_servings)], steps
 RECIPES = [

@@ -51,7 +51,7 @@ export default function Dashboard() {
 
       <div className="grid gap-6 xl:grid-cols-2">
         <Card className="p-5">
-          <h2 className="font-bold">Plans created per day</h2>
+          <h2 className="font-serif text-lg font-semibold">Plans created per day</h2>
           <p className="text-sm text-muted">Last 6 weeks</p>
           <div className="h-64 mt-3">
             <ResponsiveContainer>
@@ -66,7 +66,7 @@ export default function Dashboard() {
           </div>
         </Card>
         <Card className="p-5">
-          <h2 className="font-bold">Most-planned items this week</h2>
+          <h2 className="font-serif text-lg font-semibold">Most-planned items this week</h2>
           <p className="text-sm text-muted">Packs across all current plans</p>
           <div className="h-64 mt-3">
             <ResponsiveContainer>
@@ -84,13 +84,13 @@ export default function Dashboard() {
 
       <div className="grid gap-6 mt-6 xl:grid-cols-[1.4fr_1fr]">
         <Card className="p-5">
-          <h2 className="font-bold">Where people are planning</h2>
+          <h2 className="font-serif text-lg font-semibold">Where people are planning</h2>
           <p className="text-sm text-muted mb-3">Plans this week by store (hidden where fewer than {data.k_anon_min} households)</p>
           <MapView className="h-80" maxZoom={8} showLabels
             markers={data.stores.filter((s) => !s.suppressed).map((s) => ({ id: s.id, lat: s.lat, lng: s.lng, n: s.plans_this_week, label: '', tooltip: s.name }))} />
         </Card>
         <Card className="p-5">
-          <h2 className="font-bold">How shoppers are saving</h2>
+          <h2 className="font-serif text-lg font-semibold">How shoppers are saving</h2>
           <p className="text-sm text-muted">List items by price source, all time</p>
           <div className="h-56 mt-3">
             <ResponsiveContainer>
@@ -116,7 +116,7 @@ export default function Dashboard() {
 
       <Card className="mt-6 overflow-x-auto">
         <table className="w-full text-sm">
-          <caption className="text-left p-5 pb-2 font-bold text-base">By city</caption>
+          <caption className="text-left p-5 pb-2 font-serif text-lg font-semibold">By city</caption>
           <thead className="text-left text-muted"><tr><th className="px-5 py-2">City</th><th className="px-5 py-2 text-right">Households</th><th className="px-5 py-2 text-right">Plans</th><th className="px-5 py-2 text-right">Avg spend</th><th className="px-5 py-2 text-right">Avg saving</th></tr></thead>
           <tbody>
             {data.cities.map((c) => (

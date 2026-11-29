@@ -15,7 +15,7 @@ export const CUISINE_LABELS = {
 export const label = (s) => (s || '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 
 export const DEAL = {
-  markdown: { label: 'Enjoy Tonight', short: 'Tonight', cls: 'bg-danger-soft text-danger' },
+  markdown: { label: 'Enjoy Tonight', short: 'Tonight', cls: 'bg-accent-soft text-accent' },
   flyer: { label: 'Flyer', short: 'Flyer', cls: 'bg-primary-soft text-primary' },
   scene_plus: { label: 'Scene+', short: 'Scene+', cls: 'bg-gold-soft text-gold' },
 }

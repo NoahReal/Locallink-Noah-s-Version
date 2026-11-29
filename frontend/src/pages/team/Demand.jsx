@@ -7,7 +7,7 @@ import { StorePicker, useStoreParam } from './common'
 
 const TONE = {
   'Re-order': 'bg-danger-soft text-danger', 'Pull forward from backroom': 'bg-gold-soft text-gold',
-  'Overstock: consider markdown': 'bg-info/15 text-info', OK: 'bg-ok-soft text-ok',
+  'Overstock: consider markdown': 'bg-primary-soft text-info', OK: 'bg-ok-soft text-ok',
 }
 
 export default function Demand() {

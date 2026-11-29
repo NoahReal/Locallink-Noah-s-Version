@@ -37,7 +37,7 @@ export default function Markdowns() {
       </PageHeader>
       <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
         <Card className="p-5 self-start">
-          <h2 className="font-bold text-lg flex items-center gap-2"><Zap className="size-5 text-danger" />New markdown</h2>
+          <h2 className="font-serif text-xl font-semibold flex items-center gap-2"><Zap className="size-5 text-danger" />New markdown</h2>
           <form onSubmit={create} className="mt-4 space-y-4">
             <label className="block"><span className="text-sm font-semibold">Product</span>
               <select required value={form.product_id} onChange={(e) => setForm({ ...form, product_id: e.target.value })} className="mt-1 h-11 w-full rounded-xl border border-line bg-surface-2 px-3">
@@ -71,7 +71,7 @@ export default function Markdowns() {
           </form>
         </Card>
         <div>
-          <h2 className="font-bold text-lg mb-3">Live now ({data.markdowns.length})</h2>
+          <h2 className="font-serif text-xl font-semibold mb-3">Live now ({data.markdowns.length})</h2>
           {data.markdowns.length === 0 ? <Card><Empty icon={Zap} title="No markdowns live">Post one to move fresh stock tonight.</Empty></Card> : (
             <div className="stagger grid gap-3 sm:grid-cols-2">
               {data.markdowns.map((m) => (

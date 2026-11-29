@@ -46,9 +46,9 @@ export default function AdminDeals() {
         actions={<><Button variant="ghost" onClick={() => { setResult(null); setOpen('csv') }}><Upload className="size-4" />Import flyer CSV</Button><Button onClick={() => setOpen('new')}><Plus className="size-4" />New deal</Button></>}>
         Everything the planner can use this week. A real pilot would replace the CSV import with the flyer and Scene+ offer feeds.
       </PageHeader>
-      <div role="tablist" className="inline-flex rounded-full bg-surface-2 p-1 mb-4">
+      <div role="tablist" className="inline-flex rounded-lg bg-surface-2 p-1 mb-4">
         {[['all', 'All'], ['flyer', 'Flyer'], ['scene_plus', 'Scene+'], ['markdown', 'Markdowns']].map(([id, l]) => (
-          <button key={id} role="tab" aria-selected={type === id} onClick={() => setType(id)} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${type === id ? 'bg-surface shadow' : 'text-muted'}`}>
+          <button key={id} role="tab" aria-selected={type === id} onClick={() => setType(id)} className={`rounded-lg px-4 py-1.5 text-sm font-semibold ${type === id ? 'bg-surface shadow' : 'text-muted'}`}>
             {l} <span className="text-muted">{(deals.data || []).filter((d) => id === 'all' || d.type === id).length}</span>
           </button>
         ))}
@@ -67,7 +67,7 @@ export default function AdminDeals() {
                 <td className="p-3 text-right num">{d.pct_off}%</td>
                 <td className="p-3 text-muted">{timeLeft(d.ends_at)}</td>
                 <td className="p-3 text-muted text-xs">{d.created_by === 'seed' ? 'synthetic feed' : d.created_by}</td>
-                <td className="p-3"><button aria-label="Delete deal" disabled={busy === d.id} onClick={() => remove(d.id)} className="rounded-full p-1.5 text-muted hover:bg-danger-soft hover:text-danger"><Trash2 className="size-4" /></button></td>
+                <td className="p-3"><button aria-label="Delete deal" disabled={busy === d.id} onClick={() => remove(d.id)} className="rounded-lg p-1.5 text-muted hover:bg-danger-soft hover:text-danger"><Trash2 className="size-4" /></button></td>
               </tr>
             ))}
           </tbody>

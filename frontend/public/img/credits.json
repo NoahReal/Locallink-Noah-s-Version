@@ -4,125 +4,71 @@
   "page": "https://commons.wikimedia.org/wiki/File:2022-08-15_01_Wide_angle_view_of_Halifax_skyline,_Nova_Scotia,_Canada.jpg",
   "artist": "Gordon Leggett",
   "license": "CC BY-SA 4.0",
-  "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
- },
- "cities/moncton": {
-  "title": "File:Common tansy (Tanacetum vulgare) along the Petitcodiac River looking upstream toward downtown Moncton at low tide, Moncton, New Brunswick.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Common_tansy_(Tanacetum_vulgare)_along_the_Petitcodiac_River_looking_upstream_toward_downtown_Moncton_at_low_tide,_Moncton,_New_Brunswick.jpg",
-  "artist": "Z3lvs",
-  "license": "CC0",
-  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "Wikimedia Commons"
  },
  "cities/saint_john": {
   "title": "File:Aerial view of uptown Saint John, New Brunswick, Canada.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_uptown_Saint_John,_New_Brunswick,_Canada.jpg",
   "artist": "Quintin Soloviev",
   "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0"
+  "license_url": "https://creativecommons.org/licenses/by/4.0",
+  "source": "Wikimedia Commons"
  },
  "cities/fredericton": {
   "title": "File:Fredericton water tower (New Brunswick).jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Fredericton_water_tower_(New_Brunswick).jpg",
   "artist": "Quintin Soloviev",
   "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0"
+  "license_url": "https://creativecommons.org/licenses/by/4.0",
+  "source": "Wikimedia Commons"
  },
  "cities/sydney_cape_breton": {
   "title": "File:Sydney, Nova Scotia waterfront in September 2017.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Sydney,_Nova_Scotia_waterfront_in_September_2017.jpg",
   "artist": "Plumzee",
   "license": "CC BY-SA 4.0",
-  "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
- },
- "cities/charlottetown": {
-  "title": "File:2021-08-23 Montague Harbor, Prince Edwards Island, Canada.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:2021-08-23_Montague_Harbor,_Prince_Edwards_Island,_Canada.jpg",
-  "artist": "Gordon Leggett",
-  "license": "CC BY-SA 4.0",
-  "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "Wikimedia Commons"
  },
  "cities/truro": {
   "title": "File:Aerial view of Truro, Nova Scotia.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_Truro,_Nova_Scotia.jpg",
   "artist": "Quintin Soloviev",
   "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0"
+  "license_url": "https://creativecommons.org/licenses/by/4.0",
+  "source": "Wikimedia Commons"
  },
  "cities/new_glasgow": {
   "title": "File:New Glasgow, Nova Scotia, Canada.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:New_Glasgow,_Nova_Scotia,_Canada.jpg",
   "artist": "Quintin Soloviev",
   "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0"
+  "license_url": "https://creativecommons.org/licenses/by/4.0",
+  "source": "Wikimedia Commons"
  },
  "cities/bathurst": {
   "title": "File:Bathurst, New Brunswick welcome sign.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Bathurst,_New_Brunswick_welcome_sign.jpg",
   "artist": "Quintin Soloviev",
   "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0"
+  "license_url": "https://creativecommons.org/licenses/by/4.0",
+  "source": "Wikimedia Commons"
  },
  "cities/amherst": {
   "title": "File:Amherst, Nova Scotia, Canada.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Amherst,_Nova_Scotia,_Canada.jpg",
   "artist": "Quintin Soloviev",
   "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0"
+  "license_url": "https://creativecommons.org/licenses/by/4.0",
+  "source": "Wikimedia Commons"
  },
  "cities/summerside": {
   "title": "File:Summerside, Prince Edward Island, Canada.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Summerside,_Prince_Edward_Island,_Canada.jpg",
   "artist": "Quintin Soloviev",
   "license": "CC BY 4.0",
-  "license_url": "https://creativecommons.org/licenses/by/4.0"
- },
- "cities/hero": {
-  "title": "File:2022-08-15 01 Wide angle view of Halifax skyline, Nova Scotia, Canada.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:2022-08-15_01_Wide_angle_view_of_Halifax_skyline,_Nova_Scotia,_Canada.jpg",
-  "artist": "Gordon Leggett",
-  "license": "CC BY-SA 4.0",
-  "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
- },
- "cities/market": {
-  "title": "File:Fruit and vegetable stall at Southside Farmers Market November 2025.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Fruit_and_vegetable_stall_at_Southside_Farmers_Market_November_2025.jpg",
-  "artist": "Nick-D",
-  "license": "CC BY-SA 4.0",
-  "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
- },
- "recipes/chicken_quesadillas": {
-  "title": "File:Chicken quesadilla - Massachusetts.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Chicken_quesadilla_-_Massachusetts.jpg",
-  "artist": "Daderot",
-  "license": "CC0",
-  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
- },
- "recipes/haddock_chowder": {
-  "title": "File:2018-08-16 Cromer crab and mussel chowder (9).JPG",
-  "page": "https://commons.wikimedia.org/wiki/File:2018-08-16_Cromer_crab_and_mussel_chowder_(9).JPG",
-  "artist": "Kolforn (Kolforn)\nI'd appreciate if you could mail me (Kolforn@gmail.com) if you want to use this picture out of the Wikimedia project scope.\n\n\n\n This file is licensed under the Creative Commons Attribution-Share Alike 4.0 International license.\nYou are free:\nto share – to copy, distribute and transmit the work\nto remix – to adapt the work\nUnder the following conditions:\nattribution – You must give appropriate credit, provide a link to the license, and indicate if changes were made. You may do so in any reasonable manner, but not in any way that suggests the licensor endorses you or your use.\nshare alike – If you remix, transform, or build upon the material, you must distribute your contributions under the same or compatible license as the original.https://creativecommons.org/licenses/by-sa/4.0CC BY-SA 4.0 Creative Commons Attribution-Share Alike 4.0 truetrue",
-  "license": "CC BY-SA 4.0",
-  "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
- },
- "recipes/beef_broccoli": {
-  "title": "File:Broccoli beef (5457397534).jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Broccoli_beef_(5457397534).jpg",
-  "artist": "jeffreyw",
-  "license": "CC BY 2.0",
-  "license_url": "https://creativecommons.org/licenses/by/2.0"
- },
- "recipes/spaghetti_bolognese": {
-  "title": "File:Spaghetti Bolognese - Figaros, Brighton 2023-10-06.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Spaghetti_Bolognese_-_Figaros,_Brighton_2023-10-06.jpg",
-  "artist": "Andy Li",
-  "license": "CC0",
-  "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
- },
- "recipes/pork_chops_apples": {
-  "title": "File:Apple sauce pork chops1.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Apple_sauce_pork_chops1.jpg",
-  "artist": "Unknown",
-  "license": "CC BY-SA 4.0",
-  "license_url": "https://creativecommons.org/licenses/by-sa/4.0"
+  "license_url": "https://creativecommons.org/licenses/by/4.0",
+  "source": "Wikimedia Commons"
  }
 }

@@ -96,7 +96,7 @@ def plan_json(session: Session, plan: MealPlan, h: Household) -> dict:
             li = by_pid.get(used.id)
             orig = products.get(ln.get("from_pid")) if ln.get("from_pid") else None
             ingredients.append({
-                "product_id": used.id, "key": used.key, "name": used.name, "category": used.category,
+                "product_id": used.id, "key": used.key, "name": used.name, "category": used.category, "brand": used.brand,
                 "aisle": used.aisle, "origin": used.origin, "pack_label": used.pack_label,
                 "packs_used": ln["packs"], "in_pantry": bool(ln.get("pantry")),
                 "swapped_from": orig.name if orig else None, "swap_reason": ln.get("why"),

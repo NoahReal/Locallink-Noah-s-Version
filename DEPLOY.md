@@ -52,6 +52,19 @@ At your registrar (the "set up the DNS for your domain" link on the order page):
 - [ ] Toggle light/dark and larger text. Check on a phone.
 - [ ] If the AI key is set, the summary card on My week says "AI summary".
 
+## Photos (Unsplash)
+
+Dish photos come from Unsplash through its official API. They're hotlinked and credited as the Unsplash guidelines require.
+
+1. Create a free developer account at unsplash.com/developers, then **New Application**, and copy the **Access Key**.
+2. In the cloud session's environment settings, open **Network secrets** and add a secret for host `api.unsplash.com`:
+   header `Authorization`, value `Client-ID <your access key>`. Never paste the key into chat.
+   To run it on your own computer instead, set `UNSPLASH_ACCESS_KEY` before running the script.
+3. Run `cd backend && python -m app.seed.fetch_unsplash --sheet /tmp/picks.jpg`, review the contact sheet, and
+   re-pick any weak photo with `--only <recipe_key> --pick 2`. Commit `frontend/public/img/credits.json`.
+
+New Unsplash apps are limited to 50 requests an hour. The script paces itself and can be re-run to resume.
+
 ## Updating
 
 Push to the deployed branch and Render rebuilds automatically. To reset the demo data immediately, use

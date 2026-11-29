@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import NavBar from './components/NavBar'
 import { Spinner } from './components/ui'
-import { APP_NAME } from './config'
+import { APP_BYLINE, APP_NAME, PROTOTYPE_NOTE } from './config'
 import { homeFor, useApp } from './lib/app'
 import Credits from './pages/Credits'
 import Deals from './pages/customer/Deals'
@@ -69,9 +69,14 @@ export default function App() {
         </div>
       </main>
       {!bare && (
-        <footer className="border-t border-line py-6 text-center text-sm text-muted no-print px-4">
-          {APP_NAME} is a hackathon prototype for Sobeys Inc. All stores, prices, deals and households shown are synthetic.
-          {' '}Maps © OpenStreetMap contributors · Photos from Wikimedia Commons (<a className="text-primary underline" href="/credits">credits</a>).
+        <footer className="border-t border-line no-print">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-baseline justify-between gap-3 px-4 py-8 text-sm text-muted">
+            <span className="max-w-xl">
+              <span className="font-serif text-base font-semibold text-ink">{APP_NAME}</span> <span className="font-serif italic">{APP_BYLINE}</span>
+              <span className="mt-1 block">{PROTOTYPE_NOTE}</span>
+            </span>
+            <span>Works with Scene+ and Voilà by Sobeys (pilot). Maps &copy; OpenStreetMap contributors. <a className="text-primary underline underline-offset-2" href="/credits">Photo credits</a></span>
+          </div>
         </footer>
       )}
     </div>

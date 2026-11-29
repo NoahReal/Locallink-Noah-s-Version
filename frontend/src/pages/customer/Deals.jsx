@@ -2,7 +2,7 @@ import { BadgePercent, Check, Clock, Plus, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import FoodImg from '../../components/FoodImg'
-import { Button, Card, Chip, DealChip, Empty, ErrorBox, OriginChip, PageHeader, Spinner } from '../../components/ui'
+import { BrandChip, Button, Card, Chip, DealChip, Empty, ErrorBox, OriginChip, PageHeader, Spinner } from '../../components/ui'
 import { api } from '../../lib/api'
 import { useApp, useLoad } from '../../lib/app'
 import { money, timeLeft } from '../../lib/format'
@@ -41,13 +41,13 @@ export default function Deals() {
         Flyer prices, Scene+ bonus offers and today's "Enjoy Tonight" markdowns at your store, all in one feed.
       </PageHeader>
       <div className="flex flex-wrap items-center gap-2 mb-3">
-        <div role="tablist" className="inline-flex rounded-full bg-surface-2 p-1">
+        <div role="tablist" className="inline-flex rounded-lg bg-surface-2 p-1">
           {TYPES.map(([id, l]) => (
             <button key={id} role="tab" aria-selected={type === id} onClick={() => setType(id)}
-              className={`rounded-full px-4 py-1.5 text-sm font-semibold ${type === id ? 'bg-surface shadow text-ink' : 'text-muted'}`}>{l}</button>
+              className={`rounded-lg px-4 py-1.5 text-sm font-semibold ${type === id ? 'bg-surface shadow text-ink' : 'text-muted'}`}>{l}</button>
           ))}
         </div>
-        <label className="ml-auto flex h-10 items-center gap-2 rounded-full border border-line bg-surface px-4">
+        <label className="ml-auto flex h-10 items-center gap-2 rounded-lg border border-line bg-surface px-4">
           <Search className="size-4 text-muted" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter deals" aria-label="Filter deals" className="bg-transparent outline-none w-40" />
         </label>
@@ -55,10 +55,10 @@ export default function Deals() {
       <div className="flex flex-wrap gap-2 mb-6">
         {CATS.map((c) => (
           <button key={c} onClick={() => setCat(cat === c ? null : c)} aria-pressed={cat === c}
-            className={`rounded-full border px-3 py-1 text-sm font-semibold ${cat === c ? 'border-primary bg-primary-soft text-primary' : 'border-line'}`}>{c}</button>
+            className={`rounded-lg border px-3 py-1 text-sm font-semibold ${cat === c ? 'border-primary bg-primary-soft text-primary' : 'border-line'}`}>{c}</button>
         ))}
         <button onClick={() => setLocal(!local)} aria-pressed={local}
-          className={`rounded-full border px-3 py-1 text-sm font-semibold ${local ? 'border-maple bg-maple-soft text-maple' : 'border-line'}`}>Atlantic local only</button>
+          className={`rounded-lg border px-3 py-1 text-sm font-semibold ${local ? 'border-maple bg-maple-soft text-maple' : 'border-line'}`}>Atlantic local only</button>
       </div>
       <ErrorBox error={err} />
       {rows.length === 0 ? <Card><Empty icon={BadgePercent} title="No deals match">Try another filter.</Empty></Card> : (
@@ -67,11 +67,11 @@ export default function Deals() {
             <Card key={d.id} className="lift overflow-hidden flex flex-col">
               <FoodImg kind="products" k={d.product.key} category={d.product.category} alt={d.product.name} className="h-36" rounded="">
                 <div className="absolute left-2 top-2 flex gap-1"><DealChip type={d.type} /><OriginChip origin={d.product.origin} /></div>
-                {d.type === 'markdown' && <span className="absolute right-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-xs font-semibold text-white flex items-center gap-1"><Clock className="size-3" />{timeLeft(d.ends_at)}</span>}
+                {d.type === 'markdown' && <span className="absolute right-2 top-2 rounded-lg bg-black/60 px-2 py-0.5 text-xs font-semibold text-white flex items-center gap-1"><Clock className="size-3" />{timeLeft(d.ends_at)}</span>}
               </FoodImg>
               <div className="flex flex-1 flex-col p-4">
                 <div className="font-semibold leading-tight">{d.product.name}</div>
-                <div className="text-sm text-muted">{d.product.pack_label}</div>
+                <div className="flex items-center gap-1.5 text-sm text-muted">{d.product.pack_label} <BrandChip brand={d.product.brand} /></div>
                 <div className="mt-3 flex items-end gap-2">
                   <span className="text-2xl font-extrabold num">{money(d.deal_price)}</span>
                   {d.pct_off > 0 && <span className="text-sm text-muted line-through num mb-1">{money(d.regular_price)}</span>}

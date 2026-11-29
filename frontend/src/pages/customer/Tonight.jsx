@@ -15,7 +15,7 @@ export default function Tonight() {
       <PageHeader eyebrow={data.store.name.replace(' (Demo)', '')} title="What can I make tonight?">
         Fresh meat, seafood, produce and bakery items marked down today, matched to quick dinners that fit your household.
       </PageHeader>
-      <h2 className="font-bold mb-3 flex items-center gap-2"><Zap className="size-5 text-danger" />Enjoy Tonight markdowns</h2>
+      <h2 className="font-serif text-lg font-semibold mb-3 flex items-center gap-2"><Zap className="size-5 text-danger" />Enjoy Tonight markdowns</h2>
       <div className="stagger flex gap-3 overflow-x-auto pb-2 mb-8">
         {data.markdowns.length === 0 && <p className="text-muted">No markdowns posted yet today. Check back after 4 pm.</p>}
         {data.markdowns.map((m) => (
@@ -29,14 +29,14 @@ export default function Tonight() {
           </Card>
         ))}
       </div>
-      <h2 className="font-bold mb-3 flex items-center gap-2"><Flame className="size-5 text-accent" />Dinner ideas</h2>
+      <h2 className="font-serif text-lg font-semibold mb-3 flex items-center gap-2"><Flame className="size-5 text-accent" />Dinner ideas</h2>
       {data.ideas.length === 0 ? <Card><Empty icon={Flame} title="Nothing safe to suggest yet">None of today's markdowns fit your allergy and diet settings. That's the filter doing its job.</Empty></Card> : (
         <div className="stagger grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {data.ideas.map((i) => (
             <Link key={i.recipe.id} to={`/recipe/${i.recipe.id}`} className="card lift overflow-hidden hover:border-primary">
               <FoodImg k={i.recipe.key} protein={i.recipe.protein} alt={i.recipe.title} className="h-44" rounded="" />
               <div className="p-4">
-                <div className="font-bold text-lg leading-tight">{i.recipe.title}</div>
+                <div className="font-serif text-lg font-semibold leading-snug">{i.recipe.title}</div>
                 <div className="mt-1 flex flex-wrap gap-1">
                   <Chip><Clock className="size-3" />{i.recipe.cook_min} min</Chip>
                   <Chip>{money(i.cost)}</Chip>

@@ -32,7 +32,7 @@ export default function SearchBox({ autoFocus, onPick, big, placeholder = 'Searc
 
   return (
     <div className="relative w-full">
-      <div className={`flex items-center gap-2 rounded-2xl border-2 border-primary/70 bg-surface ${big ? 'h-16 px-5 text-lg' : 'h-12 px-4'}`}>
+      <div className={`flex items-center gap-2 rounded-xl border border-line-strong bg-surface focus-within:border-primary ${big ? 'h-14 px-5 text-lg' : 'h-12 px-4'}`}>
         <Search className="size-5 text-muted shrink-0" aria-hidden />
         <input
           autoFocus={autoFocus} value={q} placeholder={placeholder}
@@ -47,7 +47,7 @@ export default function SearchBox({ autoFocus, onPick, big, placeholder = 'Searc
         <div className="card anim-pop absolute left-0 right-0 mt-2 z-50 max-h-[60vh] overflow-auto py-2 text-left">
           {groups.map(([t, list]) => (
             <div key={t}>
-              <div className="eyebrow !text-muted px-4 pt-2 pb-1">{HEAD[t]}</div>
+              <div className="px-4 pt-2 pb-1 font-serif italic text-sm text-accent">{HEAD[t]}</div>
               {list.map((r) => {
                 const Icon = ICON[r.type]
                 return (
@@ -55,7 +55,7 @@ export default function SearchBox({ autoFocus, onPick, big, placeholder = 'Searc
                     {r.type === 'recipe' || r.type === 'product' ? (
                       <FoodImg kind={r.type === 'recipe' ? 'recipes' : 'products'} k={r.key} className="size-11 shrink-0" rounded="rounded-lg" />
                     ) : (
-                      <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary"><Icon className="size-5" /></span>
+                      <span className="grid size-11 shrink-0 place-items-center rounded-md bg-primary-soft text-primary"><Icon className="size-5" /></span>
                     )}
                     <span className="min-w-0">
                       <span className="block font-semibold truncate">{r.title}</span>
