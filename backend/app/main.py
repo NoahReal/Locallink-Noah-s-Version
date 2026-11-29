@@ -4,11 +4,12 @@ In production-style runs (`npm run build` in /frontend first), the built SPA is 
 """
 import asyncio
 import logging
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session, select
 
@@ -74,15 +75,35 @@ def health():
     return {"ok": True, "app": APP_NAME, "db": str(DB_PATH.name)}
 
 
-DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
-if DIST.exists():
-    app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
-    if (DIST / "img").exists():
+# ---------------------------------------------------------------- built frontend (single-service deploys)
+# `npm run build` in /frontend writes the React app to frontend/dist. When it exists, this app serves it:
+#   /assets/*, /img/*        -> static files
+#   /favicon.svg etc.        -> top-level files in dist
+#   any other non-API path   -> index.html (client-side routing)
+# /api/*, /docs, /redoc and /openapi.json are registered before the catch-all, so they keep working,
+# and unknown /api paths still return a JSON 404 instead of the web page.
+DIST = Path(os.getenv("FRONTEND_DIST", Path(__file__).resolve().parents[2] / "frontend" / "dist")).resolve()
+RESERVED = ("api", "docs", "redoc", "openapi.json")
+
+if (DIST / "index.html").is_file():
+    if (DIST / "assets").is_dir():
+        app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
+    if (DIST / "img").is_dir():
         app.mount("/img", StaticFiles(directory=DIST / "img"), name="img")
 
     @app.get("/{path:path}", include_in_schema=False)
     def spa(path: str):
-        f = DIST / path
-        if path and f.is_file():
-            return FileResponse(f)
-        return FileResponse(DIST / "index.html")
+        if path.split("/", 1)[0] in RESERVED:
+            raise HTTPException(404, "Not found")
+        if path:
+            f = (DIST / path).resolve()
+            if f.is_relative_to(DIST) and f.is_file():  # never serve files outside dist
+                return FileResponse(f)
+        return FileResponse(DIST / "index.html", headers={"Cache-Control": "no-cache"})
+else:
+    log.warning("Frontend build not found at %s; serving the API only (run `npm run build` in frontend/)", DIST)
+
+    @app.get("/", include_in_schema=False)
+    def root():
+        return JSONResponse({"ok": True, "app": APP_NAME, "api_docs": "/docs",
+                             "note": "Frontend not built. Run `npm run build` in frontend/."})

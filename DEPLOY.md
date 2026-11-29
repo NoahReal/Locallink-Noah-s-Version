@@ -1,5 +1,22 @@
 # Deploying to atlanticgroceryproject.food
 
+## Railway (current host)
+
+Railway builds the root `Dockerfile` (pinned in `railway.json`) on every push to `main`:
+
+1. **Node stage:** `npm ci` and `npm run build` in `frontend/` produce `frontend/dist`.
+2. **Python stage:** `pip install -r backend/requirements.txt`; the built site is copied to `/app/frontend/dist`.
+3. **Start:** `uvicorn app.main:app` on Railway's `$PORT`. FastAPI serves the site at `/` (with deep links like
+   `/plan` falling back to `index.html`), the API at `/api/*`, and the API docs at `/docs` and `/openapi.json`.
+   Railway's health check calls `/api/health`.
+
+Set these service variables in Railway: `JWT_SECRET` (any long random string), `COOKIE_SECURE=1` and
+`DEMO_RESET_HOURS=24`. `ANTHROPIC_API_KEY` is optional. To keep data between deploys, attach a volume
+mounted at `/data`. Without one, the demo data rebuilds itself on each deploy, which is fine for a demo.
+To use the custom domain, open Railway's **Settings → Networking → Custom Domain** and add the DNS record it shows.
+
+The Render steps below still work if you ever switch hosts.
+
 The app ships as **one Docker container**: FastAPI serves both the API and the built React site. SQLite lives on a
 small persistent disk. Recommended host: **Render** (Docker support, persistent disks, free automatic HTTPS for
 custom domains). `render.yaml` in the repo root describes the whole service.
