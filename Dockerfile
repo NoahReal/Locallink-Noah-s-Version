@@ -20,4 +20,5 @@ COPY --from=web /web/dist frontend/dist
 RUN mkdir -p /data
 WORKDIR /app/backend
 EXPOSE 8000
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --proxy-headers --forwarded-allow-ips='*'"]
+# The launcher reads $PORT itself (no shell needed), so it also works as a platform start command.
+CMD ["python", "-m", "app.serve"]
