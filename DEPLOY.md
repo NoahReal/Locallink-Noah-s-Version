@@ -1,0 +1,66 @@
+# Deploying to atlanticgroceryproject.food
+
+The app ships as **one Docker container**: FastAPI serves both the API and the built React site. SQLite lives on a
+small persistent disk. Recommended host: **Render** (Docker support, persistent disks, free automatic HTTPS for
+custom domains). `render.yaml` in the repo root describes the whole service.
+
+Estimated cost: Render Starter web service (about US$7/month) plus a 1 GB disk (about US$0.25/month). Check Render's
+pricing page for current rates.
+
+## 1. Create the service (about 10 minutes)
+
+1. Sign in at render.com with GitHub and allow access to `NoahReal/Locallink-Noah-s-Version`.
+2. **New → Blueprint** → pick the repo and branch. Render reads `render.yaml` and proposes the `atlantic-grocery-project` web service.
+3. When asked for `ANTHROPIC_API_KEY`, paste a key from console.anthropic.com to turn on the AI "week at a glance"
+   summary. You can leave it empty; the site then uses the built-in template summary.
+4. Click **Apply**. The first build takes a few minutes. When it's live, open the `…onrender.com` URL and sign in with a demo account.
+
+Environment set by the blueprint:
+
+| Variable | Value | Why |
+|---|---|---|
+| `JWT_SECRET` | generated | signs session cookies |
+| `COOKIE_SECURE` | `1` | cookies only over HTTPS |
+| `DEMO_RESET_HOURS` | `24` | rebuilds the synthetic data daily, so visitors' edits don't pile up |
+| `ANTHROPIC_API_KEY` | your key (optional) | AI plan summary |
+| `DB_PATH` | `/data/demo.db` (set in Dockerfile) | lives on the persistent disk |
+
+## 2. Point the domain at it
+
+In Render: service → **Settings → Custom Domains → Add** `atlanticgroceryproject.food`, then add `www.atlanticgroceryproject.food`.
+Render then shows the exact DNS records to create. They are normally:
+
+| Type | Host | Value |
+|---|---|---|
+| `A` | `@` | the IP address Render shows for apex domains |
+| `CNAME` | `www` | `atlantic-grocery-project.onrender.com` (your service's onrender.com hostname) |
+
+At your registrar (the "set up the DNS for your domain" link on the order page):
+
+1. Open **Domain List → Manage → Advanced DNS** (or the equivalent DNS screen).
+2. Delete any default parking records for `@` and `www`. These are usually a URL-redirect record and a CNAME to a parking page.
+3. Add the two records above. Use the lowest TTL available (automatic or 5 minutes).
+4. Back in Render, click **Verify** on each domain. Render issues the HTTPS certificate automatically. It's usually
+   live within an hour, though DNS can take longer to spread.
+
+## 3. Before sharing the link
+
+- [ ] Open https://atlanticgroceryproject.food in a private window. The landing page and store map load, and the padlock shows.
+- [ ] Sign in as Priya and open My week, Shopping list, Deals and Tonight.
+- [ ] Sign in as `new@demo.ca` and complete the 10 questions to see the reveal.
+- [ ] Sign in as Jordan (teammate) and Admin and click through each tab.
+- [ ] Toggle light/dark and larger text. Check on a phone.
+- [ ] If the AI key is set, the summary card on My week says "AI summary".
+
+## Updating
+
+Push to the deployed branch and Render rebuilds automatically. To reset the demo data immediately, use
+**Manual Deploy → Clear build cache & deploy**, or temporarily set `DEMO_RESET_HOURS` to a small number.
+
+## Notes for a public demo
+
+- All data is synthetic, and every store is labelled "(Demo)". The footer says it's a prototype for Sobeys Inc.
+- Demo passwords are public by design. The daily reset limits what visitors can break.
+- Map tiles come from openstreetmap.org, which is fine for demo traffic under OSM's tile policy. For a real pilot, switch
+  `OSM_URL` in `frontend/src/components/MapView.jsx` to a hosted tile provider.
+- Don't use Sobeys logos or trademarks on the public site without permission. The site uses a text wordmark only.

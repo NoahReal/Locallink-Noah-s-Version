@@ -4,6 +4,17 @@
 > Built for **Hackathon Challenge 2: Reinvent the Grocery Shopping Experience**. It extends *Idea 1 (Flyer-Synced Family Meal Architect)* and pulls in parts of Ideas 2, 3, 4 and 6 from the team notes.
 > Status: blueprint only (no code yet). All store, product, price and customer data in the demo is **synthetic**.
 
+
+> **Decisions since the first draft (Nov 29):**
+> - **LocalLink reference:** we worked from screenshots of locallinkcanada.com and borrowed its patterns, not its look one-for-one. We took the dark slate and teal theme with an orange call to action, the pill nav with accessibility and theme toggles, the hero with a tab switcher and search, the **10-step questionnaire** with a progress track and a "so far" sidebar plus a "personality" label, the big-number budget step with five tiers, the map reveal ("your week is ready"), and the day-tab plan view with "For you" reasons and a stats sidebar.
+> - **10 questions:** table, budget, shopping style, allergies, diets, tastes, kitchen time, week & pantry, store, priorities.
+> - **Optimise for the store too:** inventory and overstock feed a *capped* "store objective" in the planner, and teammates can flag items to help move.
+> - **Three roles:** shopper, **store teammate** (Restock Pulse, planned demand, markdowns) and head-office admin.
+> - **Footprint:** Halifax first, plus every Maritime metro and Summerside and Amherst (11 cities, 24 demo stores), on OpenStreetMap.
+> - **AI summary:** Claude writes the "week at a glance" from plan facts only, with a template fallback.
+> - **Web-only demo**, no emoji anywhere on the site, subtle motion, and photos as local copies of Wikimedia Commons images with credits.
+> - **Hosting:** https://atlanticgroceryproject.food (see DEPLOY.md).
+
 ---
 
 ## 1. The one-paragraph pitch
@@ -82,16 +93,16 @@ Families plan dinners in one place (recipes, apps, habit) and shop in another (f
 
 | Capability | Customer | Admin |
 |---|:-:|:-:|
-| Create/edit household profile | ✅ | — |
-| Browse deals, recipes | ✅ | ✅ |
-| Generate / edit / save meal plan | ✅ | (preview as household) |
-| Shopping list, print, swaps | ✅ | — |
-| Create/edit/expire deals & markdowns | — | ✅ |
-| Manage products, prices, aisles, origin | — | ✅ |
-| Approve allergen/diet tags (verification queue) | — | ✅ |
-| Manage recipes | — | ✅ |
-| View analytics dashboard (aggregated, anonymized) | — | ✅ |
-| View any individual customer's profile | — | ❌ (privacy, aggregate only) |
+| Create/edit household profile |  | — |
+| Browse deals, recipes |  |  |
+| Generate / edit / save meal plan |  | (preview as household) |
+| Shopping list, print, swaps |  | — |
+| Create/edit/expire deals & markdowns | — |  |
+| Manage products, prices, aisles, origin | — |  |
+| Approve allergen/diet tags (verification queue) | — |  |
+| Manage recipes | — |  |
+| View analytics dashboard (aggregated, anonymized) | — |  |
+| View any individual customer's profile | — |  (privacy, aggregate only) |
 
 **Demo logins (seeded):**
 - Customer: `priya@demo.ca` / `demo1234` (also `doug@demo.ca`, `sam@demo.ca`)
@@ -134,37 +145,37 @@ Auth: email + password (bcrypt hash), JWT in an httpOnly cookie, `role` claim = 
 ### 7.1 Onboarding wizard (customer), Mealime-style, one question per screen
 ```
 Step 1  Who's at the table?     [Adults: 2] [Kids: 2]  (ages optional)
-Step 2  Weekly grocery budget   [$ 180 ]  ──●────── slider   "Strict" / "Flexible ±10%"
-Step 3  Allergies (hard stop)   [Peanut ✓] [Tree nut] [Dairy] [Egg] [Gluten] [Soy] [Fish] [Shellfish] [Sesame]
+Step 2  Weekly grocery budget   [$ 180 ]   slider   "Strict" / "Flexible ±10%"
+Step 3  Allergies (hard stop)   [Peanut ] [Tree nut] [Dairy] [Egg] [Gluten] [Soy] [Fish] [Shellfish] [Sesame]
         Diets                   [None] [Vegetarian] [Vegan] [Halal] [Kosher-style] [Low-sodium] [Diabetic-friendly]
 Step 4  Kitchen reality         Max weeknight cook time [30 min]  Dinners to plan [5]  Leftovers OK? [Yes]
         Dislikes                [mushrooms] [+ add]
-Step 5  Your store              [Sobeys Spring Garden (demo) ▼]   Prefer local products? [Yes]
+Step 5  Your store              [Sobeys Spring Garden (demo) ]   Prefer local products? [Yes]
         Accessibility           [Large text] [Print-friendly list]
                                                    [ Build my week → ]
 ```
 
 ### 7.2 Weekly plan (customer)
 ```
-┌────────────────────────────────────────────────────────────────────┐
-│ Week of Dec 1 · Sobeys Spring Garden          Budget $180          │
-│ Plan total $142.60  ████████████░░░  Saved $38.20 vs regular       │
-│ +1,450 Scene+ pts (est.)   3 local products   0 allergen conflicts │
-├────────────────────────────────────────────────────────────────────┤
-│ MON  Sheet-pan chicken & roast veg   25 min  $14.20  🏷 2 deals 🔒 │
-│ TUE  Leftover chicken quesadillas    15 min  $6.10   ♻ reuses Mon  │
-│ WED  Maritime haddock chowder        30 min  $18.40  🍁 Local      │
-│ THU  Beef & broccoli stir-fry        20 min  $16.90  🏷 Flyer      │
-│ FRI  ⚡ Enjoy Tonight: pork chops    20 min  $9.80   -40% markdown │
-├────────────────────────────────────────────────────────────────────┤
-│ [↻ Regenerate unlocked]  [Swap a meal]  [View shopping list →]     │
-└────────────────────────────────────────────────────────────────────┘
+
+ Week of Dec 1 · Sobeys Spring Garden          Budget $180          
+ Plan total $142.60    Saved $38.20 vs regular       
+ +1,450 Scene+ pts (est.)   3 local products   0 allergen conflicts 
+
+ MON  Sheet-pan chicken & roast veg   25 min  $14.20   2 deals  
+ TUE  Leftover chicken quesadillas    15 min  $6.10    reuses Mon  
+ WED  Maritime haddock chowder        30 min  $18.40   Local      
+ THU  Beef & broccoli stir-fry        20 min  $16.90   Flyer      
+ FRI   Enjoy Tonight: pork chops    20 min  $9.80   -40% markdown 
+
+ [ Regenerate unlocked]  [Swap a meal]  [View shopping list →]     
+
 ```
 Each meal card shows **why it was picked** ("chicken thighs 33% off · broccoli reused Thu"). That explanation is what makes the plan trustworthy.
 
 ### 7.3 Shopping list
 - Grouped by **aisle** (the demo store has a fake aisle map), with checkboxes.
-- Each line shows qty, regular price struck through, deal price, and a 🏷/🍁/⚡ badge.
+- Each line shows qty, regular price struck through, deal price, and a // badge.
 - **"Out of stock? Swap"** → modal with 2–3 recipe-safe alternatives (same allergen profile, price-parity flag, aisle). This is Idea 2 in miniature.
 - **"Buy local" toggle**: swaps in Atlantic/Canadian equivalents if the price delta is within the household's tolerance.
 - **Print / "My Flyer" view**: a one-page, large-type plan + list for low-tech shoppers (the notes' greeter-flyer idea).
@@ -264,7 +275,7 @@ Production path (pitch slide only): replace `seed.py` with feeds from the Sobeys
 ## 11. Responsible design (Hackathon Objective 3)
 
 - **Privacy:** minimal profile (no names of kids, no health records). Admins see **aggregates only** (k-anonymity threshold: hide any stat with fewer than 10 households). Household data is deletable from Profile. Allergies stay on the household record and are never shared.
-- **Safety:** allergen decisions use **admin-verified tags only**. Unverified = excluded for allergic households. Every recipe shows a "Checked against: peanut ✓" banner plus "Always read the label" copy.
+- **Safety:** allergen decisions use **admin-verified tags only**. Unverified = excluded for allergic households. Every recipe shows a "Checked against: peanut " banner plus "Always read the label" copy.
 - **Accessibility:** WCAG 2.2 AA contrast, keyboard navigable, large-text mode, a print view for low-tech shoppers, no information conveyed by colour alone (badges have icons and text).
 - **Fairness:** budget plans don't hide healthy options behind higher prices, and every plan meets a basic produce floor. Deal weighting is capped so promoted items can't push out cheaper non-promo options (shopper trust, notes §"Trust Friction").
 - **Human oversight:** verification queue, admin can unpublish any recipe or deal, and plans are suggestions the user edits.
@@ -277,20 +288,20 @@ Production path (pitch slide only): replace `seed.py` with feeds from the Sobeys
 Matches the team's preference: **Python backend, JavaScript frontend**.
 
 ```
-┌──────────────── React (Vite) SPA ────────────────┐
-│  Customer routes   │   Admin routes (role-gated) │
-│  Tailwind CSS · React Router · TanStack Query    │
-│  Recharts (admin charts)                         │
-└───────────────┬──────────────────────────────────┘
-                │ JSON over HTTPS (/api/*)
-┌───────────────▼──────────────────────────────────┐
-│ FastAPI (Python 3.12)                            │
-│  auth · households · deals · recipes · plans     │
-│  planner/ (engine: filter → price → score → fit) │
-│  admin/ (CRUD, CSV import, analytics)            │
-│  SQLModel ORM  →  SQLite (demo) / Postgres later │
-│  seed.py (synthetic data)                        │
-└──────────────────────────────────────────────────┘
+ React (Vite) SPA 
+  Customer routes      Admin routes (role-gated) 
+  Tailwind CSS · React Router · TanStack Query    
+  Recharts (admin charts)                         
+
+                 JSON over HTTPS (/api/*)
+
+ FastAPI (Python 3.12)                            
+  auth · households · deals · recipes · plans     
+  planner/ (engine: filter → price → score → fit) 
+  admin/ (CRUD, CSV import, analytics)            
+  SQLModel ORM  →  SQLite (demo) / Postgres later 
+  seed.py (synthetic data)                        
+
 ```
 
 ### Repo layout
@@ -328,8 +339,8 @@ POST /api/admin/demo/rotate-week
 ## 13. Visual design direction
 
 - **Feel:** warm, family, grocery-fresh. "LocalLink-style" deal cards on the deals page; calmer editorial layout on the plan page.
-- **Palette (Sobeys-inspired, not copied):** deep green primary (#0B6B3A-ish), cream background, tomato-red for savings/markdowns, maple accent for local 🍁. Run a contrast check before finalizing.
-- **Badges:** 🏷 Flyer · ⭐ Scene+ · ⚡ Enjoy Tonight · 🍁 Local · ♻ Reuses ingredient · 🛡 Allergen-checked.
+- **Palette (Sobeys-inspired, not copied):** deep green primary (#0B6B3A-ish), cream background, tomato-red for savings/markdowns, maple accent for local . Run a contrast check before finalizing.
+- **Badges:**  Flyer ·  Scene+ ·  Enjoy Tonight ·  Local ·  Reuses ingredient ·  Allergen-checked.
 - **Type:** one friendly sans (e.g. Inter or Nunito), with big numerals for prices and savings.
 - **Admin:** same tokens, denser tables, left sidebar nav.
 - **Branding caution:** don't use real Sobeys logos or trademarks without permission. Use a text wordmark and say "Prototype for Sobeys Inc. hackathon".

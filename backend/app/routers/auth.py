@@ -1,0 +1,97 @@
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from pydantic import BaseModel
+from sqlmodel import Session, select
+
+from ..auth import current_user, hash_password, make_token, verify_password
+from ..config import COOKIE_NAME, COOKIE_SECURE, JWT_TTL_HOURS
+from ..db import get_session
+from ..models import Household, Store, User
+
+router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+DEMO_ACCOUNTS = [
+    {"email": "priya@demo.ca", "password": "demo1234", "role": "customer",
+     "label": "Priya · family of 4, Halifax", "note": "Peanut allergy, $180/week, loves local"},
+    {"email": "doug@demo.ca", "password": "demo1234", "role": "customer",
+     "label": "Doug & Marie · retirees, Amherst", "note": "Large text + printable list"},
+    {"email": "sam@demo.ca", "password": "demo1234", "role": "customer",
+     "label": "Sam · student, Moncton", "note": "Vegetarian, $70/week, Scene+ points"},
+    {"email": "new@demo.ca", "password": "demo1234", "role": "customer",
+     "label": "New shopper", "note": "Start the 10-question setup from scratch"},
+    {"email": "jordan@demo.ca", "password": "team1234", "role": "teammate",
+     "label": "Jordan · teammate, Spring Garden", "note": "Restock queue, markdowns, demand"},
+    {"email": "admin@demo.ca", "password": "admin1234", "role": "admin",
+     "label": "Admin · head office", "note": "Deals, verification, analytics"},
+]
+
+
+class LoginIn(BaseModel):
+    email: str
+    password: str
+
+
+class RegisterIn(BaseModel):
+    name: str
+    email: str
+    password: str
+
+
+def me_json(u: User, session: Session) -> dict:
+    h = session.exec(select(Household).where(Household.user_id == u.id)).first()
+    store = session.get(Store, u.store_id) if u.store_id else None
+    return {
+        "id": u.id, "name": u.name, "email": u.email, "role": u.role,
+        "store": {"id": store.id, "name": store.name} if store else None,
+        "onboarded": bool(h and h.completed_onboarding),
+        "large_text": bool(h and h.large_text),
+    }
+
+
+def _set_cookie(resp: Response, u: User) -> None:
+    resp.set_cookie(COOKIE_NAME, make_token(u), httponly=True, samesite="lax", secure=COOKIE_SECURE,
+                    max_age=JWT_TTL_HOURS * 3600, path="/")
+
+
+@router.get("/demo-accounts")
+def demo_accounts():
+    return DEMO_ACCOUNTS
+
+
+@router.post("/login")
+def login(body: LoginIn, resp: Response, session: Session = Depends(get_session)):
+    u = session.exec(select(User).where(User.email == body.email.strip().lower())).first()
+    if not u or u.synthetic or not verify_password(body.password, u.password_hash):
+        raise HTTPException(401, "That email and password don't match")
+    _set_cookie(resp, u)
+    return me_json(u, session)
+
+
+@router.post("/register")
+def register(body: RegisterIn, resp: Response, session: Session = Depends(get_session)):
+    email = body.email.strip().lower()
+    if len(body.password) < 8:
+        raise HTTPException(400, "Use at least 8 characters for your password")
+    if session.exec(select(User).where(User.email == email)).first():
+        raise HTTPException(400, "An account with that email already exists")
+    u = User(email=email, name=body.name.strip() or "Shopper", password_hash=hash_password(body.password))
+    session.add(u)
+    session.commit()
+    session.refresh(u)
+    _set_cookie(resp, u)
+    return me_json(u, session)
+
+
+@router.post("/logout")
+def logout(resp: Response):
+    resp.delete_cookie(COOKIE_NAME, path="/")
+    return {"ok": True}
+
+
+@router.get("/me")
+def me(request: Request, session: Session = Depends(get_session)):
+    """Returns null when signed out (a normal state, not an error)."""
+    try:
+        user = current_user(request, session)
+    except HTTPException:
+        return None
+    return me_json(user, session)

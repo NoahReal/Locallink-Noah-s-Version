@@ -1,0 +1,79 @@
+import { lazy, Suspense } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import NavBar from './components/NavBar'
+import { Spinner } from './components/ui'
+import { APP_NAME } from './config'
+import { homeFor, useApp } from './lib/app'
+import Credits from './pages/Credits'
+import Deals from './pages/customer/Deals'
+import List from './pages/customer/List'
+import Plan from './pages/customer/Plan'
+import RecipePage from './pages/customer/Recipe'
+import Setup from './pages/customer/Setup'
+import Tonight from './pages/customer/Tonight'
+import Landing from './pages/Landing'
+import Login from './pages/Login'
+import Stores from './pages/Stores'
+
+const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'))
+const AdminDeals = lazy(() => import('./pages/admin/Deals'))
+const AdminProducts = lazy(() => import('./pages/admin/Products'))
+const AdminRecipes = lazy(() => import('./pages/admin/Recipes'))
+const AdminVerification = lazy(() => import('./pages/admin/Verification'))
+const TeamDemand = lazy(() => import('./pages/team/Demand'))
+const TeamMarkdowns = lazy(() => import('./pages/team/Markdowns'))
+const TeamRestock = lazy(() => import('./pages/team/Restock'))
+function Guard({ roles, children }) {
+  const { me } = useApp()
+  const loc = useLocation()
+  if (me === undefined) return <Spinner />
+  if (!me) return <Navigate to="/login" state={{ from: loc.pathname }} replace />
+  if (roles && !roles.includes(me.role)) return <Navigate to={homeFor(me)} replace />
+  return children
+}
+
+export default function App() {
+  const { me } = useApp()
+  const loc = useLocation()
+  const bare = loc.pathname === '/setup' // the setup wizard is full-focus, like LocalLink's planner
+  return (
+    <div className="min-h-dvh flex flex-col">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-[3000] focus:m-2 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-white">Skip to content</a>
+      <NavBar />
+      <main id="main" className={`flex-1 ${bare ? '' : 'mx-auto w-full max-w-7xl px-4 py-8'}`}>
+        <div key={loc.pathname} className={bare ? '' : 'anim-page'}>
+        <Suspense fallback={<Spinner />}>
+        <Routes>
+          <Route path="/" element={me ? <Navigate to={homeFor(me)} replace /> : <Landing />} />
+          <Route path="/how" element={<Landing />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/stores" element={<Stores />} />
+          <Route path="/credits" element={<Credits />} />
+          <Route path="/setup" element={<Guard roles={['customer']}><Setup /></Guard>} />
+          <Route path="/plan" element={<Guard roles={['customer']}><Plan /></Guard>} />
+          <Route path="/list" element={<Guard roles={['customer']}><List /></Guard>} />
+          <Route path="/tonight" element={<Guard roles={['customer']}><Tonight /></Guard>} />
+          <Route path="/deals" element={<Guard><Deals /></Guard>} />
+          <Route path="/recipe/:id" element={<Guard><RecipePage /></Guard>} />
+          <Route path="/team" element={<Guard roles={['teammate', 'admin']}><TeamRestock /></Guard>} />
+          <Route path="/team/demand" element={<Guard roles={['teammate', 'admin']}><TeamDemand /></Guard>} />
+          <Route path="/team/markdowns" element={<Guard roles={['teammate', 'admin']}><TeamMarkdowns /></Guard>} />
+          <Route path="/admin" element={<Guard roles={['admin']}><AdminDashboard /></Guard>} />
+          <Route path="/admin/deals" element={<Guard roles={['admin']}><AdminDeals /></Guard>} />
+          <Route path="/admin/products" element={<Guard roles={['admin']}><AdminProducts /></Guard>} />
+          <Route path="/admin/verification" element={<Guard roles={['admin']}><AdminVerification /></Guard>} />
+          <Route path="/admin/recipes" element={<Guard roles={['admin']}><AdminRecipes /></Guard>} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+        </Suspense>
+        </div>
+      </main>
+      {!bare && (
+        <footer className="border-t border-line py-6 text-center text-sm text-muted no-print px-4">
+          {APP_NAME} is a hackathon prototype for Sobeys Inc. All stores, prices, deals and households shown are synthetic.
+          {' '}Maps © OpenStreetMap contributors · Photos from Wikimedia Commons (<a className="text-primary underline" href="/credits">credits</a>).
+        </footer>
+      )}
+    </div>
+  )
+}

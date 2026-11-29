@@ -1,0 +1,85 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+:root {
+  --bg: #f4f7f6; --surface: #ffffff; --surface-2: #eef3f2; --line: #d9e3e1; --text: #0f1d24; --muted: #5b6f76;
+  --primary: #0f7d70; --primary-strong: #0b6359; --primary-soft: #dff2ee; --accent: #d9480f; --accent-strong: #b93c0b;
+  --info: #2563eb; --gold: #b7791f; --gold-soft: #fdf3dc; --danger: #c92a2a; --danger-soft: #fde8e8;
+  --maple: #c2410c; --maple-soft: #fdeee4; --ok: #2f855a; --ok-soft: #e3f5ea;
+  --map-filter: none; --shadow: 0 1px 2px rgb(15 29 36 / .06), 0 8px 24px rgb(15 29 36 / .06);
+}
+:root[data-theme=dark] {
+  --bg: #0d181e; --surface: #132128; --surface-2: #192a32; --line: #24373f; --text: #e7eef0; --muted: #93a7ae;
+  --primary: #14a08f; --primary-strong: #0f8a7b; --primary-soft: #12332f; --accent: #e8590c; --accent-strong: #d9480f;
+  --info: #3b82f6; --gold: #f2b84b; --gold-soft: #33290f; --danger: #ff6b6b; --danger-soft: #3a1c1f;
+  --maple: #fb8c4b; --maple-soft: #3a2316; --ok: #4fd18b; --ok-soft: #14301f;
+  --map-filter: invert(100%) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.5);
+  --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 10px 30px rgb(0 0 0 / .25);
+}
+
+@theme inline {
+  --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --color-bg: var(--bg); --color-surface: var(--surface); --color-surface-2: var(--surface-2);
+  --color-line: var(--line); --color-ink: var(--text); --color-muted: var(--muted);
+  --color-primary: var(--primary); --color-primary-strong: var(--primary-strong); --color-primary-soft: var(--primary-soft);
+  --color-accent: var(--accent); --color-accent-strong: var(--accent-strong); --color-info: var(--info);
+  --color-gold: var(--gold); --color-gold-soft: var(--gold-soft); --color-danger: var(--danger); --color-danger-soft: var(--danger-soft);
+  --color-maple: var(--maple); --color-maple-soft: var(--maple-soft); --color-ok: var(--ok); --color-ok-soft: var(--ok-soft);
+}
+
+html { background: var(--bg); color: var(--text); }
+html[data-large-text] { font-size: 118%; }
+body { font-family: var(--font-sans); background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; border-radius: 6px; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+.eyebrow { font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; font-weight: 700; color: var(--primary); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* map: OSM tiles, re-tinted in dark mode like LocalLink's dark basemap */
+.leaflet-container { background: var(--surface-2); font-family: var(--font-sans); }
+.osm-tiles { filter: var(--map-filter); }
+.leaflet-control-attribution { font-size: 10px; background: color-mix(in srgb, var(--surface) 85%, transparent) !important; color: var(--muted) !important; }
+.leaflet-control-attribution a { color: var(--primary) !important; }
+.pin { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.pin-dot { width: 30px; height: 30px; border-radius: 999px; background: var(--primary); color: #fff; display: grid; place-items: center;
+  font-weight: 700; font-size: 13px; border: 3px solid var(--surface); box-shadow: 0 0 0 2px var(--primary), 0 4px 10px rgb(0 0 0 / .35); }
+.pin-dot.accent { background: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 4px 10px rgb(0 0 0 / .35); }
+.pin-dot.muted { background: #5b6f76; box-shadow: 0 0 0 2px #5b6f76; width: 22px; height: 22px; font-size: 11px; }
+.pin-label { background: #fff; color: #0f1d24; font-weight: 600; font-size: 12.5px; padding: 3px 10px; border-radius: 999px; box-shadow: 0 2px 8px rgb(0 0 0 / .25); }
+.leaflet-div-icon { background: transparent; border: 0; }
+
+@media print {
+  nav, .no-print { display: none !important; }
+  html, body { background: #fff !important; color: #000 !important; font-size: 13pt; }
+  .card { box-shadow: none; border: 1px solid #999; }
+}
+/* ---------- motion: short, eased, purposeful; all disabled under reduced motion ---------- */
+@keyframes fade-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes step-in { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+@keyframes ken-burns { from { transform: scale(1.08); } to { transform: scale(1); } }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+.anim-page { animation: fade-up .45s cubic-bezier(.2,.7,.2,1) both; }
+.anim-fade { animation: fade-in .2s ease-out both; }
+.anim-pop { animation: pop-in .22s cubic-bezier(.2,.7,.2,1) both; transform-origin: top right; }
+.anim-step { animation: step-in .35s cubic-bezier(.2,.7,.2,1) both; }
+.anim-rise { animation: rise .6s cubic-bezier(.2,.7,.2,1) .25s both; }
+.anim-hero-bg img, .anim-hero-bg > div { animation: ken-burns 14s ease-out both; }
+.stagger > * { animation: fade-up .5s cubic-bezier(.2,.7,.2,1) both; }
+.stagger > *:nth-child(1) { animation-delay: .02s } .stagger > *:nth-child(2) { animation-delay: .06s }
+.stagger > *:nth-child(3) { animation-delay: .10s } .stagger > *:nth-child(4) { animation-delay: .14s }
+.stagger > *:nth-child(5) { animation-delay: .18s } .stagger > *:nth-child(6) { animation-delay: .22s }
+.stagger > *:nth-child(7) { animation-delay: .26s } .stagger > *:nth-child(8) { animation-delay: .30s }
+.stagger > *:nth-child(n+9) { animation-delay: .34s }
+.lift { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+.lift:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgb(0 0 0 / .08), 0 16px 36px rgb(0 0 0 / .14); }
+.img-fade { opacity: 0; transition: opacity .5s ease; } .img-fade.loaded { opacity: 1; }
+button, a { transition-property: color, background-color, border-color, box-shadow, opacity; transition-duration: .15s; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .img-fade { opacity: 1; }
+}

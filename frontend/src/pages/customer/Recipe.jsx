@@ -1,0 +1,72 @@
+import { ArrowLeft, Clock, ShieldAlert, ShieldCheck } from 'lucide-react'
+import { useNavigate, useParams } from 'react-router-dom'
+import FoodImg from '../../components/FoodImg'
+import { Card, Chip, ErrorBox, OriginChip, Spinner } from '../../components/ui'
+import { api } from '../../lib/api'
+import { useLoad } from '../../lib/app'
+import { ALLERGEN_LABELS, CUISINE_LABELS, label, money } from '../../lib/format'
+
+export default function RecipePage() {
+  const { id } = useParams()
+  const nav = useNavigate()
+  const { data, loading, error } = useLoad(() => api(`/recipes/${id}`), [id])
+  if (loading) return <Spinner />
+  if (error) return <ErrorBox error={error} />
+  const { recipe: r, ingredients, verdict } = data
+  return (
+    <div className="max-w-4xl mx-auto">
+      <button onClick={() => nav(-1)} className="mb-4 flex items-center gap-1 font-semibold text-primary"><ArrowLeft className="size-4" />Back</button>
+      <Card className="overflow-hidden">
+        <FoodImg k={r.key} protein={r.protein} alt={r.title} className="h-64 sm:h-80" rounded="" />
+        <div className="p-6">
+          <div className="flex flex-wrap gap-1.5">
+            <Chip>{CUISINE_LABELS[r.cuisine] || label(r.cuisine)}</Chip>
+            <Chip><Clock className="size-3" />{r.cook_min} min</Chip>
+            <Chip>{label(r.difficulty)}</Chip>
+            {r.kid_friendly && <Chip>Kid-friendly</Chip>}
+            {r.healthy && <Chip className="bg-ok-soft text-ok">Healthier pick</Chip>}
+          </div>
+          <h1 className="mt-3 text-3xl font-extrabold">{r.title}</h1>
+          {verdict && (
+            <div className={`mt-4 flex items-start gap-2 rounded-xl p-4 ${verdict.ok ? 'bg-ok-soft text-ok' : 'bg-danger-soft text-danger'}`}>
+              {verdict.ok ? <ShieldCheck className="size-5 shrink-0" /> : <ShieldAlert className="size-5 shrink-0" />}
+              <div className="font-semibold">
+                {verdict.ok ? <>Fits your household · about {money(verdict.cost)} at your store{verdict.swaps.length > 0 && <div className="text-sm font-normal mt-1">With safe swaps: {verdict.swaps.join('; ')}</div>}</>
+                  : <>Not for your household: {verdict.why}</>}
+              </div>
+            </div>
+          )}
+          <div className="mt-6 grid gap-8 md:grid-cols-2">
+            <div>
+              <h2 className="font-bold text-lg mb-3">Ingredients (4 servings)</h2>
+              <ul className="space-y-2">
+                {ingredients.map((i) => (
+                  <li key={i.id} className="flex items-center gap-3">
+                    <FoodImg kind="products" k={i.key} category={i.category} className="size-10 shrink-0" rounded="rounded-lg" />
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold text-sm">{i.name}</div>
+                      <div className="text-xs text-muted">
+                        {i.allergens.length ? `Contains: ${i.allergens.map((a) => ALLERGEN_LABELS[a]).join(', ')}` : 'No priority allergens'}
+                        {!i.reviewed && ' · awaiting review'}
+                      </div>
+                    </div>
+                    <OriginChip origin={i.origin} />
+                  </li>
+                ))}
+                <li className="text-sm text-muted pt-1">Plus salt, pepper and cooking oil.</li>
+              </ul>
+            </div>
+            <div>
+              <h2 className="font-bold text-lg mb-3">Steps</h2>
+              <ol className="space-y-3">
+                {r.steps.map((s, i) => (
+                  <li key={i} className="flex gap-3"><span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-white text-sm font-bold">{i + 1}</span><span>{s}</span></li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </div>
+      </Card>
+    </div>
+  )
+}
