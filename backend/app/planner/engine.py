@@ -9,7 +9,7 @@ The engine works on a plain in-memory `Catalog`, so it is easy to unit-test with
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
@@ -52,6 +52,7 @@ class R:  # recipe view
     kid_friendly: bool
     healthy: bool
     ingredients: list[tuple[int, float]]  # (product_id, packs for 4 servings)
+    meal: str = "dinner"  # dinner | breakfast | lunch | snack
 
 
 @dataclass
@@ -75,6 +76,16 @@ class Profile:
     kid_friendly: bool = False
     healthy: bool = False
     pantry: set[str] = field(default_factory=set)  # product keys the household already has
+    plan_breakfast: bool = False
+    plan_lunch: bool = False
+    plan_snacks: bool = False
+    liked: set[int] = field(default_factory=set)  # recipe ids with a thumbs up
+    disliked: set[int] = field(default_factory=set)
+    never: set[int] = field(default_factory=set)  # "don't suggest this again"
+
+    @property
+    def eaters(self) -> float:
+        return max(self.adults + 0.6 * self.kids, 1)
 
     @property
     def servings_factor(self) -> float:
@@ -107,6 +118,8 @@ class PlannedMeal:
     locked: bool = False
     pantry: list[P] = field(default_factory=list)
     swaps: list[tuple[P, P, str]] = field(default_factory=list)
+    slot: str = "dinner"
+    covers: list[int] = field(default_factory=list)  # days a breakfast/lunch/snack recipe is used
 
 
 @dataclass
@@ -119,6 +132,8 @@ class PlanResult:
     over_budget: bool
     budget: float
     excluded: dict[str, int]  # why recipes were filtered out (for transparency)
+    extras: list[PlannedMeal] = field(default_factory=list)  # breakfast / lunch / snack rotations
+    budgets: dict[str, float] = field(default_factory=dict)  # budget share per meal type
 
 
 SKILL_RANK = {"beginner": 0, "comfortable": 1, "confident": 2}
@@ -166,7 +181,11 @@ def substitutes(p: P, cat: Catalog, prof: Profile) -> list[P]:
     return sorted(out, key=lambda q: (round(q.unit_price, 2), q.brand != "Compliments"))
 
 
-def resolve(recipe: R, cat: Catalog, prof: Profile) -> tuple[ResolvedRecipe | None, str]:
+def resolve(recipe: R, cat: Catalog, prof: Profile, scale: float | None = None) -> tuple[ResolvedRecipe | None, str]:
+    """scale: multiplier on the 4-serving pack amounts (defaults to one dinner for this household)."""
+    factor = prof.servings_factor if scale is None else scale
+    if recipe.id in prof.never:
+        return None, "you asked not to see it again"
     if recipe.cook_min > prof.max_cook_min:
         return None, "too long to cook"
     if DIFF_RANK.get(recipe.difficulty, 0) > SKILL_RANK.get(prof.skill, 1):
@@ -185,10 +204,10 @@ def resolve(recipe: R, cat: Catalog, prof: Profile) -> tuple[ResolvedRecipe | No
             subs = substitutes(p, cat, prof)
             if not subs:
                 return None, why
-            lines.append((subs[0], packs * prof.servings_factor))
+            lines.append((subs[0], packs * factor))
             swaps.append((p, subs[0], why))
         else:
-            lines.append((p, packs * prof.servings_factor))
+            lines.append((p, packs * factor))
     return ResolvedRecipe(recipe, lines, swaps, pantry), ""
 
 
@@ -253,6 +272,8 @@ def score(rr: ResolvedRecipe, basket: dict[int, float], cat: Catalog, prof: Prof
         + w[9] * healthy * (1.5 if prof.healthy else 0.5)
     )
     # variety
+    s += 0.9 if rr.recipe.id in prof.liked else 0.0
+    s -= 1.4 if rr.recipe.id in prof.disliked else 0.0
     s -= 0.9 * sum(1 for c in chosen if c.recipe.protein == rr.recipe.protein)
     s -= 0.35 * sum(1 for c in chosen if c.recipe.cuisine == rr.recipe.cuisine)
     return s, {
@@ -293,6 +314,8 @@ def explain(rr: ResolvedRecipe, feats: dict, prof: Profile, earlier: dict[int, s
         add("local", f"{len(local)} Atlantic-grown or made: {', '.join(local[:2])}")
     if prof.cuisines and rr.recipe.cuisine in prof.cuisines:
         add("taste", f"You said you love {rr.recipe.cuisine.replace('_', ' ').title()} food")
+    if rr.recipe.id in prof.liked:
+        add("taste", "You gave this one a thumbs up")
     if prof.kids and rr.recipe.kid_friendly:
         add("kids", "Kid-approved")
     if feats.get("store", 0) >= 0.35:
@@ -317,6 +340,8 @@ def build_plan(cat: Catalog, prof: Profile, locked: dict[int, int] | None = None
     excluded: dict[str, int] = {}
     pool: dict[int, ResolvedRecipe] = {}
     for r in cat.recipes.values():
+        if r.meal != "dinner":
+            continue
         rr, why = resolve(r, cat, prof)
         if rr is None:
             excluded[why] = excluded.get(why, 0) + 1
@@ -389,3 +414,82 @@ def build_plan(cat: Catalog, prof: Profile, locked: dict[int, int] | None = None
         cat.products[pid].scene_points * math.ceil(pk - 1e-6) for pid, pk in basket.items()
     )
     return PlanResult(meals, basket, total, regular, points, over or total > cap + 0.01, cap, excluded)
+
+
+# ---------------------------------------------------------------- breakfast / lunch / snacks
+SHARES = {"dinner": 0.55, "lunch": 0.22, "breakfast": 0.15, "snack": 0.08}
+SLOT_DAYS = {"breakfast": list(range(7)), "lunch": list(range(5)), "snack": list(range(7))}
+SLOT_RECIPES = {"breakfast": 2, "lunch": 2, "snack": 3}
+SLOT_ORDER = ["breakfast", "lunch", "snack"]
+
+
+def _day_list(days: list[int]) -> str:
+    names = [DAY_NAMES[d][:3] for d in days]
+    return ", ".join(names[:-1]) + f" and {names[-1]}" if len(names) > 1 else names[0]
+
+
+def plan_slot(cat: Catalog, prof: Profile, slot: str, basket: dict[int, float], budget: float,
+              exclude: set[int] | None = None) -> list[PlannedMeal]:
+    """Pick a small rotation of recipes for one meal type; mutates `basket` with what they need."""
+    exclude = exclude or set()
+    n = SLOT_RECIPES[slot]
+    groups = [SLOT_DAYS[slot][i::n] for i in range(n)]
+    candidates = [r for r in cat.recipes.values() if r.meal == slot and r.id not in exclude]
+    chosen: list[ResolvedRecipe] = []
+    out: list[PlannedMeal] = []
+    spent = 0.0
+    for gi, days in enumerate(groups):
+        scale = prof.eaters / 4 * len(days)
+        best, best_s, best_f, fallback, fallback_cost = None, -1e9, {}, None, 1e9
+        for r in candidates:
+            if any(c.recipe.id == r.id for c in chosen):
+                continue
+            rr, _ = resolve(r, cat, prof, scale=scale)
+            if not rr:
+                continue
+            s, f = score(rr, basket, cat, prof, chosen, budget / n)
+            if f["marginal"] < fallback_cost:
+                fallback, fallback_cost, fb_f = rr, f["marginal"], f
+            remaining_groups = n - gi - 1
+            if spent + f["marginal"] > budget * (1 + prof.flex_pct / 100) * (1 if remaining_groups == 0 else 0.9):
+                continue
+            if s > best_s:
+                best, best_s, best_f = rr, s, f
+        if best is None:
+            if fallback is None:
+                break
+            best, best_f = fallback, fb_f
+        spent += best_f["marginal"]
+        for p, pk in best.lines:
+            basket[p.id] = basket.get(p.id, 0) + pk
+        chosen.append(best)
+        reasons = [{"kind": "time", "text": f"On {_day_list(days)}"}] + [
+            x for x in explain(best, best_f, prof, {}) if x["kind"] != "time"]
+        out.append(PlannedMeal(day=days[0], recipe=best.recipe, lines=best.lines, cost=portion_cost(best),
+                               regular_cost=portion_cost(best, regular=True), reasons=reasons,
+                               pantry=best.pantry, swaps=best.swaps, slot=slot, covers=days))
+    return out
+
+
+def build_week(cat: Catalog, prof: Profile, locked: dict[int, int] | None = None,
+               anchors: set[int] | None = None, exclude: set[int] | None = None) -> PlanResult:
+    """Dinners plus any breakfast / lunch / snack rotations, all inside one weekly budget."""
+    slots = [s for s, on in (("breakfast", prof.plan_breakfast),
+                             ("lunch", prof.plan_lunch and not prof.lunch_leftovers),
+                             ("snack", prof.plan_snacks)) if on]
+    total_share = SHARES["dinner"] + sum(SHARES[s] for s in slots)
+    budgets = {k: round(prof.budget * SHARES[k] / total_share, 2) for k in ["dinner", *slots]}
+    res = build_plan(cat, replace(prof, budget=budgets["dinner"]), locked=locked, anchors=anchors, exclude=exclude)
+    basket = dict(res.basket)
+    for slot in slots:
+        res.extras += plan_slot(cat, prof, slot, basket, budgets[slot], exclude=exclude)
+    cap = prof.budget * (1 + prof.flex_pct / 100)
+    res.basket = basket
+    res.total_cost = basket_cost(basket, cat)
+    res.regular_cost = basket_cost(basket, cat, regular=True)
+    res.est_points = int(res.total_cost) + sum(
+        cat.products[pid].scene_points * math.ceil(pk - 1e-6) for pid, pk in basket.items())
+    res.budget = cap
+    res.over_budget = res.total_cost > cap + 0.01
+    res.budgets = budgets
+    return res

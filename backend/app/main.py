@@ -13,10 +13,10 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session, select
 
-from .config import APP_NAME, DB_PATH, DEMO_RESET_HOURS
+from .config import APP_NAME, DB_PATH, DEMO_RESET_HOURS, JWT_SECRET_FROM_ENV
 from .db import engine, init_db
 from .models import User
-from .routers import admin, auth, customer, team
+from .routers import admin, assistant, auth, customer, team
 
 async def _reset_loop(hours: float) -> None:
     """Public demo: visitors can edit deals and plans, so rebuild the synthetic data on a timer."""
@@ -55,6 +55,14 @@ async def lifespan(_: FastAPI):
     if empty:  # first run (or older schema): build the synthetic demo database automatically
         from .seed.seed import seed
         seed()
+    else:
+        from .maintenance import purge_guests
+        with Session(engine) as s:
+            removed = purge_guests(s)
+        if removed:
+            log.info("Removed %d expired guest accounts", removed)
+    if not JWT_SECRET_FROM_ENV:
+        log.warning("JWT_SECRET is not set: using a random secret for this run (sessions reset on restart)")
     task = asyncio.create_task(_reset_loop(DEMO_RESET_HOURS)) if DEMO_RESET_HOURS > 0 else None
     yield
     if task:
@@ -68,6 +76,7 @@ app.include_router(auth.router)
 app.include_router(customer.router)
 app.include_router(team.router)
 app.include_router(admin.router)
+app.include_router(assistant.router)
 
 
 @app.get("/api/health")

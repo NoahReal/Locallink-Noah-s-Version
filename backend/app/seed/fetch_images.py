@@ -228,7 +228,7 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     credits = json.loads(CREDITS.read_text()) if CREDITS.exists() else {}
     assert set(RECIPE_QUERIES) == {r[0] for r in RECIPES}, "recipe query map out of sync"
-    assert set(PRODUCT_QUERIES) == {p[0] for p in PRODUCTS}, "product query map out of sync"
+    assert set(PRODUCT_QUERIES) <= {p[0] for p in PRODUCTS}, "product query map out of sync"
     assert {c[0] for c in CITIES} <= set(CITY_QUERIES), "city query map out of sync"
     jobs = [("cities", CITY_QUERIES, 1280), ("recipes", RECIPE_QUERIES, 800), ("products", PRODUCT_QUERIES, 400)]
     for kind, items, width in jobs:

@@ -8,10 +8,10 @@ from datetime import date, datetime, timedelta
 from sqlmodel import Session, select
 
 from ..timeutil import ATLANTIC, utcnow
-from ..models import (Deal, Household, MealPlan, MealPlanItem, Product, ProductTag, Recipe,
+from ..models import (Deal, Household, RecipeFeedback, MealPlan, MealPlanItem, Product, ProductTag, Recipe,
                       RecipeIngredient, ShoppingListItem, Store, StoreInventory)
 from ..seed.data import BANNER_PRICE_FACTOR
-from .engine import P, Catalog, Profile, R, PlanResult, build_plan
+from .engine import P, Catalog, Profile, R, PlanResult, build_plan, build_week
 
 ORIGIN = {"L": "local_atlantic", "C": "canadian", "I": "import"}
 
@@ -65,13 +65,22 @@ def load_catalog(session: Session, store: Store) -> Catalog:
         ings.setdefault(ri.recipe_id, []).append((ri.product_id, ri.packs))
     recipes = {
         r.id: R(r.id, r.key, r.title, r.cuisine, r.protein, r.cook_min, r.difficulty,
-                r.kid_friendly, r.healthy, ings.get(r.id, []))
+                r.kid_friendly, r.healthy, ings.get(r.id, []), r.meal)
         for r in session.exec(select(Recipe)).all()
     }
     return Catalog(products, recipes)
 
 
-def profile_of(h: Household) -> Profile:
+def profile_of(h: Household, session: Session | None = None) -> Profile:
+    liked, disliked, never = set(), set(), set()
+    if session is not None and h.id is not None:
+        for f in session.exec(select(RecipeFeedback).where(RecipeFeedback.household_id == h.id)).all():
+            if f.never:
+                never.add(f.recipe_id)
+            elif f.vote > 0:
+                liked.add(f.recipe_id)
+            elif f.vote < 0:
+                disliked.add(f.recipe_id)
     return Profile(
         adults=h.adults, kids=h.kids, budget=h.budget_weekly, flex_pct=h.budget_flex_pct,
         price_sensitivity=h.price_sensitivity, allergens=h.allergen_set(), diets=h.diet_set(),
@@ -79,6 +88,8 @@ def profile_of(h: Household) -> Profile:
         skill=h.skill, dinners=h.dinners_per_week, lunch_leftovers=h.lunch_leftovers,
         prefer_local=h.prefer_local, prefer_points=h.prefer_points, reduce_waste=h.reduce_waste,
         kid_friendly=h.kid_friendly, healthy=h.healthy, pantry=h.pantry_set(),
+        plan_breakfast=h.plan_breakfast, plan_lunch=h.plan_lunch, plan_snacks=h.plan_snacks,
+        liked=liked, disliked=disliked, never=never,
     )
 
 
@@ -95,15 +106,16 @@ def save_plan(session: Session, h: Household, store: Store, result: PlanResult,
     )
     session.add(plan)
     session.flush()
-    for m in result.meals:
+    for m in [*result.meals, *result.extras]:
         swap_from = {sub.id: (orig.id, why) for orig, sub, why in m.swaps}
         lines = [{"pid": p.id, "packs": round(pk, 3), "from_pid": swap_from.get(p.id, (None,))[0],
                   "why": swap_from.get(p.id, (None, None))[1]} for p, pk in m.lines]
         lines += [{"pid": p.id, "packs": 0, "pantry": True} for p in m.pantry]
         session.add(MealPlanItem(plan_id=plan.id, day=m.day, recipe_id=m.recipe.id, locked=m.locked,
-                                 cost=m.cost, reasons=json.dumps(m.reasons), lines=json.dumps(lines)))
+                                 cost=m.cost, reasons=json.dumps(m.reasons), lines=json.dumps(lines),
+                                 slot=m.slot, covers=",".join(str(d) for d in m.covers)))
     # shopping list from the basket we priced
-    cat_products = {p.id: p for m in result.meals for p, _ in m.lines}
+    cat_products = {p.id: p for m in [*result.meals, *result.extras] for p, _ in m.lines}
     for pid, packs in result.basket.items():
         p = cat_products[pid]
         session.add(ShoppingListItem(
@@ -117,7 +129,7 @@ def generate_for_household(session: Session, h: Household, locked: dict[int, int
                            anchors: set[int] | None = None, exclude: set[int] | None = None) -> MealPlan:
     store = session.get(Store, h.store_id)
     cat = load_catalog(session, store)
-    result = build_plan(cat, profile_of(h), locked=locked, anchors=anchors, exclude=exclude)
+    result = build_week(cat, profile_of(h, session), locked=locked, anchors=anchors, exclude=exclude)
     plan = save_plan(session, h, store, result)
     session.commit()
     session.refresh(plan)

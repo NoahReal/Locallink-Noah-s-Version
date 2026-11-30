@@ -13,7 +13,7 @@ from ..ai_summary import ai_summary
 from ..auth import current_user, require_role
 from ..config import APP_NAME, AI_ENABLED
 from ..db import get_session
-from ..models import (City, Deal, Household, MealPlan, MealPlanItem, MissingReport, Product, Recipe,
+from ..models import (City, Deal, Household, MealPlan, MealPlanItem, MissingReport, Product, Recipe, RecipeFeedback,
                       RecipeIngredient, ShoppingListItem, Store, User)
 from ..planner.catalog import active_deals, generate_for_household, load_catalog, profile_of
 from ..planner.engine import portion_cost, product_ok, resolve, substitutes
@@ -31,7 +31,7 @@ AISLES = {
     "B1": "Bakery · bread", "B2": "Bakery · wraps, buns & dough",
     "A1": "Aisle 1 · baking, spices & condiments", "A2": "Aisle 2 · international & sauces",
     "A3": "Aisle 3 · pasta, rice & grains", "A4": "Aisle 4 · canned, beans & broth",
-    "A5": "Aisle 5 · spreads & sweeteners", "F1": "Frozen · vegetables & fries", "F2": "Frozen · meals & fruit",
+    "A5": "Aisle 5 · spreads & sweeteners", "M5": "Deli counter", "F1": "Frozen · vegetables & fries", "F2": "Frozen · meals & fruit",
 }
 AISLE_ORDER = list(AISLES)
 
@@ -115,6 +115,7 @@ EDITABLE = {
     "adults", "kids", "budget_weekly", "budget_flex_pct", "price_sensitivity", "dislikes", "max_cook_min",
     "skill", "dinners_per_week", "lunch_leftovers", "city_id", "store_id", "prefer_local", "prefer_points",
     "reduce_waste", "kid_friendly", "healthy", "large_text", "print_friendly", "completed_onboarding",
+    "plan_breakfast", "plan_lunch", "plan_snacks",
 } | LIST_FIELDS
 
 
@@ -171,7 +172,8 @@ def generate(body: GenerateIn, user: User = Depends(customer), session: Session 
     locked = {}
     cur = _current_plan(session, h)
     if cur and body.keep_locked:
-        for it in session.exec(select(MealPlanItem).where(MealPlanItem.plan_id == cur.id, MealPlanItem.locked == True)).all():  # noqa: E712
+        for it in session.exec(select(MealPlanItem).where(MealPlanItem.plan_id == cur.id, MealPlanItem.locked == True,  # noqa: E712
+                                                       MealPlanItem.slot == "dinner")).all():
             if it.day < h.dinners_per_week:
                 locked[it.day] = it.recipe_id
     plan = generate_for_household(session, h, locked=locked, anchors=set(body.anchors), exclude=set(body.exclude))
@@ -204,7 +206,8 @@ class LockIn(BaseModel):
 @router.patch("/plans/{plan_id}/meals/{day}")
 def lock_meal(plan_id: int, day: int, body: LockIn, user: User = Depends(customer), session: Session = Depends(get_session)):
     plan, h = _own_plan(session, user, plan_id)
-    it = session.exec(select(MealPlanItem).where(MealPlanItem.plan_id == plan.id, MealPlanItem.day == day)).first()
+    it = session.exec(select(MealPlanItem).where(MealPlanItem.plan_id == plan.id, MealPlanItem.day == day,
+                                                 MealPlanItem.slot == "dinner")).first()
     if not it:
         raise HTTPException(404, "No meal that day")
     it.locked = body.locked
@@ -217,7 +220,7 @@ def lock_meal(plan_id: int, day: int, body: LockIn, user: User = Depends(custome
 def swap_meal(plan_id: int, day: int, user: User = Depends(customer), session: Session = Depends(get_session)):
     """Replace one dinner; every other day is kept as-is."""
     plan, h = _own_plan(session, user, plan_id)
-    items = session.exec(select(MealPlanItem).where(MealPlanItem.plan_id == plan.id)).all()
+    items = session.exec(select(MealPlanItem).where(MealPlanItem.plan_id == plan.id, MealPlanItem.slot == "dinner")).all()
     target = next((i for i in items if i.day == day), None)
     if not target:
         raise HTTPException(404, "No meal that day")
@@ -394,6 +397,8 @@ def tonight(user: User = Depends(customer), session: Session = Depends(get_sessi
     markdown_ids = {p.id for p in cat.products.values() if p.deal_type == "markdown"}
     ideas = []
     for r in cat.recipes.values():
+        if r.meal != "dinner":
+            continue
         rr, _ = resolve(r, cat, prof)
         if not rr:
             continue
@@ -415,7 +420,7 @@ def recipe_list(user: User = Depends(customer), session: Session = Depends(get_s
     h = _household(session, user)
     store = session.get(Store, h.store_id) if h.store_id else session.exec(select(Store)).first()
     cat = load_catalog(session, store)
-    prof = profile_of(h)
+    prof = profile_of(h, session)
     names = {p.id: p.name for p in cat.products.values()}
     rows = []
     for r in session.exec(select(Recipe).order_by(Recipe.title)).all():
@@ -426,6 +431,7 @@ def recipe_list(user: User = Depends(customer), session: Session = Depends(get_s
             **recipe_json(r), "ingredients": ings, "fits": rr is not None, "why_not": why or None,
             "cost": portion_cost(rr) if rr else None, "deals": deals,
             "swaps": [f"{a.name} for {b.name}" for a, b, _ in rr.swaps] if rr else [],
+            "liked": r.id in prof.liked, "disliked": r.id in prof.disliked, "never": r.id in prof.never,
         })
     return {"store": store_json(store, session), "recipes": rows}
 
@@ -448,3 +454,28 @@ def recipe_detail(recipe_id: int, user: User = Depends(current_user), session: S
         out["verdict"] = ({"ok": True, "cost": portion_cost(rr), "swaps": [f"{a.name} swapped for {b.name} ({w})" for a, b, w in rr.swaps]}
                           if rr else {"ok": False, "why": why})
     return out
+
+
+class FeedbackIn(BaseModel):
+    vote: int = 0  # 1 = thumbs up, -1 = thumbs down, 0 = clear
+    never: bool = False  # "don't suggest this again"
+
+
+@router.post("/recipes/{recipe_id}/feedback")
+def recipe_feedback(recipe_id: int, body: FeedbackIn, user: User = Depends(customer), session: Session = Depends(get_session)):
+    """Thumbs up/down shape future plans; 'never' removes a recipe from future plans for this household."""
+    if not session.get(Recipe, recipe_id):
+        raise HTTPException(404, "Recipe not found")
+    h = _household(session, user)
+    fb = session.exec(select(RecipeFeedback).where(RecipeFeedback.household_id == h.id,
+                                                   RecipeFeedback.recipe_id == recipe_id)).first()
+    if body.vote == 0 and not body.never:
+        if fb:
+            session.delete(fb)
+            session.commit()
+        return {"recipe_id": recipe_id, "feedback": None}
+    fb = fb or RecipeFeedback(household_id=h.id, recipe_id=recipe_id)
+    fb.vote, fb.never = max(-1, min(1, body.vote)), body.never
+    session.add(fb)
+    session.commit()
+    return {"recipe_id": recipe_id, "feedback": "never" if fb.never else "up" if fb.vote > 0 else "down"}

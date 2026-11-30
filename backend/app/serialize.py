@@ -5,9 +5,9 @@ import json
 
 from sqlmodel import Session, select
 
-from .models import (City, Household, MealPlan, MealPlanItem, Product, ProductTag, Recipe,
+from .models import (City, Household, MealPlan, MealPlanItem, Product, ProductTag, Recipe, RecipeFeedback,
                      ShoppingListItem, Store)
-from .planner.engine import DAY_NAMES
+from .planner.engine import DAY_NAMES, SHARES, SLOT_ORDER
 from .timeutil import iso
 
 PERSONALITIES = [
@@ -86,7 +86,8 @@ def plan_json(session: Session, plan: MealPlan, h: Household) -> dict:
     list_items = session.exec(select(ShoppingListItem).where(ShoppingListItem.plan_id == plan.id)).all()
     by_pid = {li.product_id: li for li in list_items}
     products = {p.id: p for p in session.exec(select(Product)).all()}
-    meals = []
+    feedback = {f.recipe_id: f for f in session.exec(select(RecipeFeedback).where(RecipeFeedback.household_id == h.id)).all()}
+    meals, extras = [], []
     for it in items:
         r = session.get(Recipe, it.recipe_id)
         reasons = json.loads(it.reasons)
@@ -103,10 +104,14 @@ def plan_json(session: Session, plan: MealPlan, h: Household) -> dict:
                 "deal_type": li.deal_type if li else None,
                 "price": li.unit_price if li else None, "regular_price": li.regular_price if li else None,
             })
-        meals.append({
-            "day": it.day, "day_name": DAY_NAMES[it.day], "locked": it.locked, "cost": it.cost,
-            "reasons": reasons, "recipe": recipe_json(r), "ingredients": ingredients,
-        })
+        fb = feedback.get(r.id)
+        entry = {
+            "id": it.id, "slot": it.slot, "day": it.day, "day_name": DAY_NAMES[it.day], "locked": it.locked,
+            "cost": it.cost, "reasons": reasons, "recipe": recipe_json(r), "ingredients": ingredients,
+            "covers": [int(d) for d in it.covers.split(",") if d != ""],
+            "feedback": ("never" if fb.never else "up" if fb.vote > 0 else "down" if fb.vote < 0 else None) if fb else None,
+        }
+        (meals if it.slot == "dinner" else extras).append(entry)
     hh = household_json(h, session)
     return {
         "id": plan.id, "week_start": plan.week_start.isoformat(), "created_at": iso(plan.created_at),
@@ -115,8 +120,20 @@ def plan_json(session: Session, plan: MealPlan, h: Household) -> dict:
         "over_budget": plan.over_budget, "est_points": plan.est_points,
         "ai_summary": plan.ai_summary, "summary_source": plan.summary_source,
         "store": store_json(store, session), "meals": meals,
+        "extras": sorted(extras, key=lambda e: (SLOT_ORDER.index(e["slot"]), e["day"])),
+        "budgets": slot_budgets(h, plan.budget),
+        "spend": {slot: round(sum(e["cost"] for e in (meals if slot == "dinner" else [x for x in extras if x["slot"] == slot])), 2)
+                  for slot in slot_budgets(h, plan.budget)},
         "list_count": len(list_items),
         "local_count": sum(1 for li in list_items if products[li.product_id].origin == "local_atlantic"),
         "household": {"adults": h.adults, "kids": h.kids, "allergens": hh["allergens"], "diets": hh["diets"],
                       "priorities": hh["priorities"], "personality": hh["personality"]},
     }
+
+
+def slot_budgets(h: Household, total: float) -> dict[str, float]:
+    """How the weekly budget is shared between meal types (mirrors planner.engine.build_week)."""
+    slots = [s for s, on in (("breakfast", h.plan_breakfast), ("lunch", h.plan_lunch and not h.lunch_leftovers),
+                             ("snack", h.plan_snacks)) if on]
+    share = SHARES["dinner"] + sum(SHARES[s] for s in slots)
+    return {k: round(total * SHARES[k] / share, 2) for k in ["dinner", *slots]}

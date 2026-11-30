@@ -13,8 +13,8 @@ from ..db import engine, init_db
 from ..models import (City, Deal, Household, MealPlan, MissingReport, Product, ProductTag, Recipe,
                       RecipeIngredient, Store, StoreInventory, User)
 from ..planner.catalog import load_catalog, profile_of, save_plan, week_start
-from ..planner.engine import build_plan
-from .data import (ALLERGENS, COMPLIMENTS, PANTRY_STAPLES, CITIES, CUISINES, KIND_DIETS, PENDING_REVIEW, PRODUCTS, RECIPES,
+from ..planner.engine import build_week
+from .data import (ALLERGENS, COMPLIMENTS, MORE_RECIPES, PANTRY_STAPLES, CITIES, CUISINES, KIND_DIETS, PENDING_REVIEW, PRODUCTS, RECIPES,
                    STORES)
 
 ORIGIN = {"L": "local_atlantic", "C": "canadian", "I": "import"}
@@ -118,9 +118,10 @@ def seed(n_synthetic: int = 240) -> None:
                                      on_hand=int(exp * ratio), in_stock=rng.random() > 0.015,
                                      push_weight=0.0))
 
-        for (key, title, cuisine, protein, mins, diff, kid, healthy, _icon, ings, steps) in RECIPES:
+        all_recipes = [("dinner", *r) for r in RECIPES] + MORE_RECIPES
+        for (meal, key, title, cuisine, protein, mins, diff, kid, healthy, _icon, ings, steps) in all_recipes:
             r = Recipe(key=key, title=title, cuisine=cuisine, protein=protein, cook_min=mins,
-                       difficulty=diff, kid_friendly=kid, healthy=healthy, steps=steps)
+                       difficulty=diff, kid_friendly=kid, healthy=healthy, steps=steps, meal=meal)
             s.add(r)
             s.flush()
             for pk, packs in ings:
@@ -148,7 +149,8 @@ def seed(n_synthetic: int = 240) -> None:
             return next(x for x in stores if x.name.startswith(n))
 
         priya = user("priya@demo.ca", "demo1234", "Priya", "customer")
-        s.add(Household(user_id=priya.id, pantry="rice,flour,garlic,soy_sauce,maple_syrup", adults=2, kids=2, budget_weekly=180, budget_flex_pct=5,
+        s.add(Household(user_id=priya.id, pantry="rice,flour,garlic,soy_sauce,maple_syrup", adults=2, kids=2, budget_weekly=260, budget_flex_pct=5,
+                        plan_breakfast=True, plan_lunch=True, plan_snacks=True,
                         price_sensitivity="balanced", allergens="peanut", diets="", cuisines="italian,mexican,maritime",
                         dislikes="mushroom", max_cook_min=35, skill="comfortable", dinners_per_week=5,
                         city_id=cities["Halifax"].id, store_id=sg.id, prefer_local=True, reduce_waste=True,
@@ -192,6 +194,7 @@ def seed(n_synthetic: int = 240) -> None:
                 cuisines=",".join(rng.sample(CUISINES, rng.randint(0, 3))),
                 max_cook_min=rng.choice([20, 30, 45, 60, 90]), skill=rng.choice(["beginner", "comfortable", "confident"]),
                 dinners_per_week=rng.choice([3, 4, 5, 5, 6, 7]), lunch_leftovers=rng.random() < .3,
+                plan_breakfast=rng.random() < .4, plan_lunch=rng.random() < .3, plan_snacks=rng.random() < .3,
                 city_id=cities[cname].id, store_id=st.id, prefer_local=rng.random() < .4,
                 prefer_points=rng.random() < .3, kid_friendly=kids > 0, healthy=rng.random() < .4,
                 pantry=",".join(rng.sample(PANTRY_STAPLES, rng.randint(0, 5))),
@@ -204,7 +207,7 @@ def seed(n_synthetic: int = 240) -> None:
             for _ in range(rng.choice([1, 1, 2, 3])):
                 days_ago = rng.randint(0, 41)
                 created = utcnow() - timedelta(days=days_ago, hours=rng.randint(0, 12))
-                result = build_plan(catalogs[st.id], profile_of(h))
+                result = build_week(catalogs[st.id], profile_of(h))
                 if result.meals:
                     save_plan(s, h, st, result, created_at=created, wk=week_start(created.date()))
         s.commit()
@@ -219,7 +222,7 @@ def seed(n_synthetic: int = 240) -> None:
         s.commit()
         n_plans = len(s.exec(select(MealPlan)).all())
         print(f"Seeded {len(stores)} stores in {len(cities)} cities, {len(prods)} products, "
-              f"{len(RECIPES)} recipes, {n_synthetic} synthetic households, {n_plans} plans.")
+              f"{len(RECIPES) + len(MORE_RECIPES)} recipes, {n_synthetic} synthetic households, {n_plans} plans.")
 
 
 if __name__ == "__main__":

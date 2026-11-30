@@ -8,6 +8,7 @@ from ..auth import current_user, hash_password, make_token, verify_password
 from ..config import COOKIE_NAME, COOKIE_SECURE, JWT_TTL_HOURS
 from ..db import get_session
 from ..models import Household, Store, User
+from ..maintenance import guest_allowed, purge_guests
 from ..planner.catalog import generate_for_household
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -55,7 +56,7 @@ GUEST_TEMPLATE_EMAIL = "priya@demo.ca"
 COPY_FIELDS = [
     "adults", "kids", "budget_weekly", "budget_flex_pct", "price_sensitivity", "allergens", "diets", "cuisines",
     "dislikes", "max_cook_min", "skill", "dinners_per_week", "lunch_leftovers", "city_id", "store_id", "prefer_local",
-    "prefer_points", "reduce_waste", "kid_friendly", "healthy", "pantry",
+    "prefer_points", "reduce_waste", "kid_friendly", "healthy", "pantry", "plan_breakfast", "plan_lunch", "plan_snacks",
 ]
 
 
@@ -79,8 +80,12 @@ def login(body: LoginIn, resp: Response, session: Session = Depends(get_session)
 
 
 @router.post("/guest")
-def guest(resp: Response, session: Session = Depends(get_session)):
+def guest(request: Request, resp: Response, session: Session = Depends(get_session)):
     """One click, no typing: a temporary shopper with a ready-made week, for demos and first visits."""
+    ip = request.client.host if request.client else "unknown"
+    if not guest_allowed(ip):
+        raise HTTPException(429, "Lots of guest visits from this network right now. Please try again in a few minutes, or use a demo account.")
+    purge_guests(session)  # keep the demo database small: guests expire after a day
     u = User(email=f"guest-{uuid.uuid4().hex[:12]}@guest.invalid", name="Guest", password_hash="!", guest=True)
     session.add(u)
     session.flush()

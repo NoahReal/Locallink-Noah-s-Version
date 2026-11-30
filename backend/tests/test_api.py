@@ -74,8 +74,63 @@ def test_recipe_browser_flags_unsafe_recipes():
     with TestClient(app) as c:
         c.post("/api/auth/guest")
         data = c.get("/api/recipes").json()
-        assert len(data["recipes"]) == 38
+        assert len([r for r in data["recipes"] if r["meal"] == "dinner"]) == 38
+        assert {r["meal"] for r in data["recipes"]} == {"dinner", "breakfast", "lunch", "snack"}
         peanut = next(r for r in data["recipes"] if r["key"] == "peanut_noodles")
         # peanut butter is swapped for sunflower butter, so it still fits, with the swap shown
         assert peanut["fits"] and any("Sunflower" in s for s in peanut["swaps"])
         assert any(not r["fits"] for r in data["recipes"])  # e.g. cook time over 35 min
+
+
+def test_full_week_and_feedback():
+    seed(n_synthetic=5)
+    with TestClient(app) as c:
+        c.post("/api/auth/guest")
+        plan = c.get("/api/plans/current").json()
+        slots = {e["slot"] for e in plan["extras"]}
+        assert slots == {"breakfast", "lunch", "snack"}
+        assert set(plan["budgets"]) == {"dinner", "breakfast", "lunch", "snack"}
+        assert abs(sum(plan["budgets"].values()) - plan["budget"]) < 0.05
+        covered = sorted(d for e in plan["extras"] if e["slot"] == "breakfast" for d in e["covers"])
+        assert covered == list(range(7))  # every day has a breakfast
+        for e in plan["extras"]:  # peanut allergy holds for every meal type
+            assert all(i["key"] not in ("peanut_butter", "trail_mix") for i in e["ingredients"])
+        # "never again" removes a dinner from the next plan
+        first = plan["meals"][0]["recipe"]["id"]
+        assert c.post(f"/api/recipes/{first}/feedback", json={"vote": -1, "never": True}).json()["feedback"] == "never"
+        replanned = c.post("/api/plans/generate", json={"keep_locked": False}).json()
+        assert first not in [m["recipe"]["id"] for m in replanned["meals"]]
+        assert c.post(f"/api/recipes/{first}/feedback", json={"vote": 0}).json()["feedback"] is None
+
+
+def test_guest_rate_limit(monkeypatch):
+    from app import maintenance
+    monkeypatch.setattr(maintenance, "GUEST_MAX_PER_IP_PER_HOUR", 2)
+    maintenance._hits.clear()
+    seed(n_synthetic=0)
+    with TestClient(app) as c:
+        assert c.post("/api/auth/guest").status_code == 200
+        assert c.post("/api/auth/guest").status_code == 200
+        assert c.post("/api/auth/guest").status_code == 429
+    maintenance._hits.clear()
+
+
+def test_assistant_answers_and_acts():
+    seed(n_synthetic=0)
+    with TestClient(app) as c:
+        c.post("/api/auth/guest")
+        plan = c.get("/api/plans/current").json()
+        wed = next(m for m in plan["meals"] if m["day"] == 2)["recipe"]["title"]
+        r = c.post("/api/assistant/chat", json={"message": "What's for dinner Wednesday?"}).json()
+        assert wed in r["reply"]
+        r = c.post("/api/assistant/chat", json={"message": "swap wednesday please"}).json()
+        assert r["plan_changed"] and wed in r["reply"]
+        assert next(m for m in c.get("/api/plans/current").json()["meals"] if m["day"] == 2)["recipe"]["title"] != wed
+        r = c.post("/api/assistant/chat", json={"message": "Am I under budget?"}).json()
+        assert "budget" in r["reply"]
+        r = c.post("/api/assistant/chat", json={"message": "is the peanut noodles dish safe for peanuts?"}).json()
+        assert "Peanut Noodles" in r["reply"] and "label" in r["reply"]
+        r = c.post("/api/assistant/chat", json={"message": "Quelles sont les meilleures aubaines?", "lang": "fr"}).json()
+        assert "aubaines" in r["reply"].lower()
+        r = c.post("/api/assistant/chat", json={"message": "tell me a story about whales"}).json()
+        assert r["reply"]  # AI off in tests -> helpful fallback, never an error

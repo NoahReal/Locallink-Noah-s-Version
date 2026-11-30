@@ -43,6 +43,9 @@ class Household(SQLModel, table=True):
     # Q8 rhythm
     dinners_per_week: int = 5
     lunch_leftovers: bool = False
+    plan_breakfast: bool = False
+    plan_lunch: bool = False
+    plan_snacks: bool = False
     # Q9 location
     city_id: Optional[int] = Field(default=None, foreign_key="city.id")
     store_id: Optional[int] = Field(default=None, foreign_key="store.id")
@@ -154,6 +157,7 @@ class Recipe(SQLModel, table=True):
     healthy: bool = False
     steps: str = ""  # newline separated
     staples: str = "salt, pepper, oil"
+    meal: str = "dinner"  # dinner | breakfast | lunch | snack
 
 
 class RecipeIngredient(SQLModel, table=True):
@@ -183,7 +187,9 @@ class MealPlan(SQLModel, table=True):
 class MealPlanItem(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     plan_id: int = Field(foreign_key="mealplan.id", index=True)
-    day: int  # 0 = Monday
+    day: int  # 0 = Monday (first day covered, for breakfast/lunch/snack rotations)
+    slot: str = "dinner"  # dinner | breakfast | lunch | snack
+    covers: str = ""  # comma-separated days a breakfast/lunch/snack recipe is used on
     recipe_id: int = Field(foreign_key="recipe.id")
     locked: bool = False
     cost: float = 0
@@ -212,3 +218,13 @@ class MissingReport(SQLModel, table=True):
     reported_at: NaiveDatetime = Field(default_factory=utcnow)
     resolved: bool = False
     resolution: Optional[str] = None  # restocked | out
+
+
+class RecipeFeedback(SQLModel, table=True):
+    """A household's thumbs up/down on a recipe; 'never' removes it from future plans."""
+    id: Optional[int] = Field(default=None, primary_key=True)
+    household_id: int = Field(foreign_key="household.id", index=True)
+    recipe_id: int = Field(foreign_key="recipe.id")
+    vote: int = 0  # +1 liked, -1 disliked
+    never: bool = False
+    created_at: NaiveDatetime = Field(default_factory=utcnow)
