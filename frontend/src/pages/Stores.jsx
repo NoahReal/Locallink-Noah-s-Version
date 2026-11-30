@@ -14,6 +14,23 @@ import { t } from '../lib/i18n'
 
 const KIND_ICON = { grocery: ShoppingBag, pharmacy: Pill, convenience: StoreIcon }
 const fmtKm = (d) => (d < 10 ? `${d.toFixed(1)} km` : `${Math.round(d)} km`)
+const DAYS = { Mo: 'Mon', Tu: 'Tue', We: 'Wed', Th: 'Thu', Fr: 'Fri', Sa: 'Sat', Su: 'Sun' }
+const clock = (hm) => {
+  const [h, m] = hm.split(':').map(Number)
+  const hh = h % 24
+  return `${hh % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''}${hh < 12 ? 'am' : 'pm'}`
+}
+/** Turns OpenStreetMap opening_hours like "Mo-Su 07:00-22:00; PH off" into "Daily 7am - 10pm". */
+function prettyHours(raw) {
+  if (!raw) return ''
+  if (raw.trim() === '24/7') return t('Open 24 hours')
+  const parts = raw.split(';').map((x) => x.trim()).filter((x) => x && !/^PH\b/.test(x)).slice(0, 2)
+  const out = parts.map((part) => part.replace(/\b(\d{1,2}:\d{2})-(\d{1,2}:\d{2})\b/g, (_, a, b) => `${clock(a)} - ${clock(b)}`)
+    .replace(/^Mo-Su\b/, t('Daily')).replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su)\b/g, (d) => t(DAYS[d])))
+  return out.join(' · ')
+}
+const placeOf = (s) => (s.city ? `${s.city}, ${s.province}` : t(PROVINCES[s.province] || s.province))
+
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function useDirectory() {
@@ -210,7 +227,7 @@ export default function Stores() {
           {t('Sobeys, Foodland, Safeway, IGA, FreshCo, Thrifty Foods, Farm Boy, Longo\'s and more, from St. John\'s to Victoria. Family Table runs at the 24 pilot stores marked FT; the rest show where it could go next.')}
         </p>
         <dl className="stagger mt-7 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          {[[total, t('stores on the map')], [bannerCount, t('banners')], [provinces, t('provinces and territories')], [pilots.length, t('Family Table pilot stores')]].map(([v, l], i) => (
+          {[[total, t('stores on the map')], [bannerCount, t('banners')], [provinces, provinces > 10 ? t('provinces and territories') : t('provinces')], [pilots.length, t('Family Table pilot stores')]].map(([v, l], i) => (
             <div key={i} className="card-flat px-4 py-3.5">
               <dd className="font-serif text-[2.1rem] font-semibold leading-none num"><CountUp value={v} /></dd>
               <dt className="mt-1.5 text-sm text-muted">{l}</dt>
@@ -273,7 +290,7 @@ export default function Stores() {
                         <span className="grid size-8 shrink-0 place-items-center rounded-lg text-white transition group-hover:scale-105" style={{ background: BANNERS[s.banner].color }}><K className="size-4" aria-hidden /></span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-semibold">{s.name}</span>
-                          <span className="block truncate text-xs text-muted">{s.city}, {s.province}{s.flags?.includes('v') ? ` · ${t('Voilà')}` : ''}{s.flags?.includes('p') && BANNERS[s.banner].kind === 'grocery' ? ` · ${t('Pharmacy')}` : ''}</span>
+                          <span className="block truncate text-xs text-muted">{placeOf(s)}{s.flags?.includes('v') ? ` · ${t('Voilà')}` : ''}{s.flags?.includes('p') && BANNERS[s.banner].kind === 'grocery' ? ` · ${t('Pharmacy')}` : ''}</span>
                         </span>
                         {origin && <span className="num shrink-0 text-xs text-muted">{fmtKm(s.d)}</span>}
                       </button>
@@ -375,8 +392,8 @@ export default function Stores() {
                     </div>
                     <h3 className="mt-2 font-serif text-xl font-semibold leading-tight">{sel.name.replace(' (Demo)', '')}</h3>
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-                      <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{sel.street ? `${sel.street}, ` : ''}{sel.city}, {sel.province}</span>
-                      {sel.hours && <span className="inline-flex items-center gap-1"><Clock className="size-3.5" />{sel.hours}</span>}
+                      <span className="inline-flex items-center gap-1"><MapPin className="size-3.5" />{sel.street ? `${sel.street}, ` : ''}{placeOf(sel)}</span>
+                      {sel.hours && <span className="inline-flex items-center gap-1"><Clock className="size-3.5" />{sel.pilot ? sel.hours : prettyHours(sel.hours)}</span>}
                     </div>
                   </div>
                   <button onClick={() => setSelected(null)} aria-label={t('Close')} className="rounded-md p-1 text-muted hover:bg-surface-2 hover:text-ink"><X className="size-4" /></button>
@@ -404,6 +421,7 @@ export default function Stores() {
                   {!sel.pilot && nearestPilot && <Button size="sm" variant="soft" onClick={() => select(nearestPilot.p)}><Layers className="size-3.5" />{t('Show nearest pilot')}</Button>}
                   <a className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong px-3 text-sm font-semibold hover:bg-surface-2"
                     href={`https://www.openstreetmap.org/directions?to=${sel.lat}%2C${sel.lng}`} target="_blank" rel="noreferrer"><Navigation className="size-3.5" />{t('Directions')}</a>
+                  {sel.osm && <a className="text-sm font-semibold text-primary underline-offset-2 hover:underline" href={`https://www.openstreetmap.org/${sel.osm}`} target="_blank" rel="noreferrer">{t('View on OpenStreetMap')}</a>}
                 </div>
                 {msg && <p className="mt-2 text-sm font-semibold text-primary">{msg}</p>}
                 {!sel.pilot && dir.approximate && <p className="mt-2 text-xs text-muted">{t('Approximate location for the prototype.')}</p>}
@@ -417,7 +435,7 @@ export default function Stores() {
       <section className="mt-16">
         <Reveal>
           <div className="kicker">{t('Meet the family')}</div>
-          <h2 className="display mt-2 text-3xl sm:text-4xl">{t('Eleven banners, one grocery family.')}</h2>
+          <h2 className="display mt-2 text-3xl sm:text-4xl">{t('{n} banners, one grocery family.', { n: bannerCount })}</h2>
           <p className="mt-3 max-w-2xl text-muted leading-relaxed">{t('Each banner keeps its own character and neighbourhoods. Family Table is built to work across all of them, because the flyer, Scene+ and Voilà already do.')}</p>
         </Reveal>
         <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

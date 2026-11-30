@@ -5,10 +5,12 @@ knows, and writes frontend/public/data/empire-stores.json in the same format as 
 OpenStreetMap data is (c) OpenStreetMap contributors, ODbL; the Stores page credits it.
 
 Usage (needs network access to overpass-api.de):  python scripts/fetch_empire_stores_osm.py
+Re-tidy an existing file without downloading (fills missing towns): python scripts/fetch_empire_stores_osm.py --tidy
 Each province is cached in scripts/.osm-cache/ as soon as it arrives, so if the run is interrupted, running it
 again resumes where it stopped. Quebec and Ontario can take a few minutes each. Delete the cache to start fresh.
 """
 import json
+import math
 import re
 import sys
 import time
@@ -55,7 +57,37 @@ def fetch(prov):
         return json.load(r)["elements"]
 
 
+def nearest_town(lat, lng, prov):
+    """Name of the closest known town in the same province (stores without addr:city in OpenStreetMap)."""
+    from build_store_directory import TOWNS  # same folder
+    best, best_d = "", 1e9
+    for name, p, tlat, tlng, *_ in TOWNS:
+        if p != prov:
+            continue
+        d = (tlat - lat) ** 2 + ((tlng - lng) * math.cos(math.radians(lat))) ** 2
+        if d < best_d:
+            best, best_d = name, d
+    return best if best_d < 0.6 ** 2 else ""  # within roughly 65 km
+
+
+def tidy(stores):
+    """Fill missing towns from the nearest known town and make names read '<Banner> <Town>'."""
+    for s in stores:
+        # s = [id, banner, name, lat, lng, city, province, hours, flags, street, osm]
+        if not s[5]:
+            s[5] = nearest_town(s[3], s[4], s[6])
+        if s[5] and s[5].lower() not in s[2].lower():
+            s[2] = f"{s[2]} {s[5]}"
+    return stores
+
+
 def main():
+    if "--tidy" in sys.argv:
+        data = json.loads(OUT.read_text())
+        tidy(data["stores"])
+        OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+        print(f"tidied {len(data['stores'])} stores; {sum(1 for s in data['stores'] if not s[5])} still without a town")
+        return
     stores = []
     CACHE.mkdir(exist_ok=True)
     for prov in PROVINCES:
@@ -87,8 +119,6 @@ def main():
                 continue
             city = tags.get("addr:city") or ""
             name = tags.get("name") or tags.get("brand") or key
-            if city and city.lower() not in name.lower():
-                name = f"{name} {city}"
             flags = ""
             if tags.get("healthcare") == "pharmacy" or tags.get("pharmacy") == "yes" or key == "lawtons":
                 flags += "p"
@@ -102,7 +132,7 @@ def main():
         "approximate": False,
         "source": "OpenStreetMap contributors (ODbL), via the Overpass API.",
         "fields": ["banner", "name", "lat", "lng", "city", "province", "hours", "flags", "street", "osm"],
-        "stores": [[i + 1, *s] for i, s in enumerate(stores)],
+        "stores": tidy([[i + 1, *s] for i, s in enumerate(stores)]),
     }
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
     print(f"{len(stores)} stores -> {OUT}")
