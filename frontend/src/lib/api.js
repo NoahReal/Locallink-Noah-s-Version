@@ -1,9 +1,11 @@
+import { getLang } from './i18n'
+
 export class ApiError extends Error {
   constructor(status, message) { super(message); this.status = status }
 }
 
 export async function api(path, { method = 'GET', body, text } = {}) {
-  const opts = { method, credentials: 'include', headers: {} }
+  const opts = { method, credentials: 'include', headers: { 'X-Lang': getLang() } }
   if (text !== undefined) { opts.body = text; opts.headers['Content-Type'] = 'text/plain' }
   else if (body !== undefined) { opts.body = JSON.stringify(body); opts.headers['Content-Type'] = 'application/json' }
   const res = await fetch(`/api${path}`, opts)

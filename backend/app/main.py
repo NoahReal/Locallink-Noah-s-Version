@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session, select
 
@@ -82,6 +82,29 @@ app.include_router(customer.router)
 app.include_router(team.router)
 app.include_router(admin.router)
 app.include_router(assistant.router)
+
+
+@app.middleware("http")
+async def french_data(request, call_next):
+    """X-Lang: fr -> recipe, product and plan text in French (see app/i18n/translate.py)."""
+    response = await call_next(request)
+    if request.headers.get("x-lang") != "fr" or not request.url.path.startswith("/api") \
+            or "application/json" not in response.headers.get("content-type", ""):
+        return response
+    import json
+
+    from .i18n.translate import to_french
+    body = b"".join([chunk async for chunk in response.body_iterator])
+    try:
+        data = to_french(json.loads(body))
+    except Exception:  # never break a response over a translation
+        log.exception("French translation failed for %s", request.url.path)
+        data = None
+    out = Response(body, status_code=response.status_code, media_type="application/json") if data is None \
+        else JSONResponse(data, status_code=response.status_code)
+    skip = {b"content-length", b"content-type"}
+    out.raw_headers.extend((k, v) for k, v in response.raw_headers if k.lower() not in skip)
+    return out
 
 
 @app.get("/api/health")

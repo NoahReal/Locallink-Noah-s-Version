@@ -60,7 +60,7 @@ export default function Tonight() {
                   {i.saved > 0 && <Chip className="bg-ok-soft text-ok">Save {money(i.saved)}</Chip>}
                 </div>
                 <div className="mt-3 text-sm text-muted">Uses: {i.markdowns.map((m) => m.name).join(', ')}</div>
-                {i.swaps.length > 0 && <div className="mt-1 text-xs text-info">Safe swaps: {i.swaps.join('; ')}</div>}
+                {i.swaps.length > 0 && <div className="mt-1 text-xs text-info">{t('Safe swaps:')} {i.swaps.join('; ')}</div>}
               </div>
             </Link>
           ))}

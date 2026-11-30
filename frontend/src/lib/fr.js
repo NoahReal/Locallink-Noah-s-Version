@@ -798,4 +798,5 @@ export const FR = {
   "Photo": "Photo",
   "Credit": "Crédit",
   "Licence": "Licence",
+  "Safe swaps:": "Substituts sûrs :",
 }

@@ -134,3 +134,20 @@ def test_assistant_answers_and_acts():
         assert "aubaines" in r["reply"].lower()
         r = c.post("/api/assistant/chat", json={"message": "tell me a story about whales"}).json()
         assert r["reply"]  # AI off in tests -> helpful fallback, never an error
+
+
+def test_french_data_on_request():
+    from app.i18n.recipes_fr import RECIPES_FR
+    from app.i18n.translate import reset_cache
+    seed(n_synthetic=10)
+    reset_cache()
+    with TestClient(app) as c:
+        c.post("/api/auth/guest")
+        en = c.get("/api/plans/current").json()
+        fr = c.get("/api/plans/current", headers={"X-Lang": "fr"}).json()
+        m_en, m_fr = en["meals"][0], fr["meals"][0]
+        assert m_fr["recipe"]["title"] == RECIPES_FR[m_en["recipe"]["key"]][0] != m_en["recipe"]["title"]
+        assert any(r["text"].startswith("Prêt en") for r in m_fr["reasons"])
+        assert all("$" not in r["text"] or "\u00a0$" in r["text"] for r in m_fr["reasons"])
+        # English is untouched, and the session cookie survives the French rewrite
+        assert c.get("/api/plans/current").json()["meals"][0]["recipe"]["title"] == m_en["recipe"]["title"]

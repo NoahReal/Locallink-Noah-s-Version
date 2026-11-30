@@ -83,7 +83,10 @@ class Assistant:
         self.s, self.h, self.fr = session, h, lang == "fr"
 
     def t(self, en: str, fr: str) -> str:
-        return _fr_money(fr) if self.fr else en
+        if not self.fr:
+            return en
+        from .i18n.translate import names
+        return names(_fr_money(fr))  # recipe titles and product names in French too
 
     def allergen_names(self, keys) -> str:
         keys = sorted(keys)
@@ -135,7 +138,8 @@ class Assistant:
                                    f"Aucun souper n'est prévu {self.day_name(d)}."))
         r = self.s.get(Recipe, it.recipe_id)
         import json
-        why = "; ".join(x["text"] for x in json.loads(it.reasons)[:3])
+        from .i18n.translate import reason
+        why = "; ".join((reason(x["text"]) if self.fr else x["text"]) for x in json.loads(it.reasons)[:3])
         return self.say(self.t(f"{self.day_name(d)}: {r.title} ({_money(it.cost)}, {r.cook_min} min). Why: {why}.",
                                f"{self.day_name(d).capitalize()} : {r.title} ({_money(it.cost)}, {r.cook_min} min). Pourquoi : {why}."),
                         [{"label": self.t("Swap it", "Changer"), "do": f"swap:{d}"}, {"label": self.t("See the recipe", "Voir la recette"), "to": f"/recipe/{r.id}"}])

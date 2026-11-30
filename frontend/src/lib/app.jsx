@@ -1,3 +1,4 @@
+import { getLang } from './i18n'
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { api } from './api'
 
@@ -85,7 +86,8 @@ export const useApp = () => useContext(Ctx)
 const LOAD_CACHE = new Map()
 export const clearLoadCache = () => LOAD_CACHE.clear()
 
-export function useLoad(fn, deps = [], cacheKey = null) {
+export function useLoad(fn, deps = [], key = null) {
+  const cacheKey = key && `${getLang()}:${key}` // French and English data are cached apart
   const [state, setState] = useState(() => (cacheKey && LOAD_CACHE.has(cacheKey)
     ? { data: LOAD_CACHE.get(cacheKey), error: null, loading: false } : { data: null, error: null, loading: true }))
   const run = useCallback(async () => {
