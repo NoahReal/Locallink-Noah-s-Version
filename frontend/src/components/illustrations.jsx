@@ -166,6 +166,137 @@ function Board({ round = false, children }) {
   )
 }
 
+
+// ---------------------------------------------------------------- breakfast, lunch and snack pieces (centred at x,y)
+const Toast = ({ x, y, r = 0, top }) => (
+  <g transform={`translate(${x} ${y}) rotate(${r})`}>
+    <path d="M-30 26 L-30 -12 C -38 -30, -14 -40, 0 -32 C 14 -40, 38 -30, 30 -12 L30 26 Z" fill="#d9944a" stroke={O} strokeWidth={SW} strokeLinejoin="round" />
+    <path d="M-23 20 L-23 -10 C -28 -22, -12 -30, 0 -24 C 12 -30, 28 -22, 23 -10 L23 20 Z" fill={top || '#f6d9a0'} />
+  </g>
+)
+const BananaCoin = ({ x, y }) => <g><circle cx={x} cy={y} r="7" fill="#fff4bf" stroke={O} strokeWidth="1.6" /><circle cx={x} cy={y} r="1.6" fill="#c9a24a" /></g>
+const Scramble = ({ x, y }) => (
+  <g transform={`translate(${x} ${y})`}>{[[-14, 0, 13], [4, -6, 14], [16, 6, 11], [-2, 8, 12]].map(([dx, dy, r], i) =>
+    <circle key={i} cx={dx} cy={dy} r={r} fill="#ffe27a" stroke={O} strokeWidth="1.8" />)}
+    <circle cx="-6" cy="-2" r="2" fill="#5fb04a" /><circle cx="10" cy="4" r="2" fill="#5fb04a" />
+  </g>
+)
+const BagelHalf = ({ x, y, top = '#d6303f' }) => (
+  <g transform={`translate(${x} ${y})`}>
+    <ellipse rx="32" ry="22" fill="#d38a3e" stroke={O} strokeWidth={SW} />
+    <ellipse rx="25" ry="16" fill={top} opacity=".92" />
+    <ellipse rx="8" ry="5" fill="#f4ead6" stroke={O} strokeWidth="1.8" />
+  </g>
+)
+const WrapHalf = ({ x, y, r = 0, fill = ['#5fb04a', '#f7d27a', '#e8473a'] }) => (
+  <g transform={`translate(${x} ${y}) rotate(${r})`}>
+    <path d="M-20 -26 L20 -26 L16 30 L-16 30 Z" fill="#f2dda6" stroke={O} strokeWidth={SW} strokeLinejoin="round" />
+    <ellipse cx="0" cy="-26" rx="20" ry="9" fill="#f6e7c1" stroke={O} strokeWidth="2" />
+    {fill.map((c, i) => <circle key={i} cx={-9 + i * 9} cy={-26 + (i % 2) * 2} r="5" fill={c} />)}
+  </g>
+)
+const SandwichHalf = ({ x, y, r = 0, layer = '#f3b2a6' }) => (
+  <g transform={`translate(${x} ${y}) rotate(${r})`}>
+    <path d="M-34 24 L0 -30 L34 24 Z" fill="#f6e3b8" stroke={O} strokeWidth={SW} strokeLinejoin="round" />
+    <path d="M-30 20 L30 20" stroke={layer} strokeWidth="6" />
+    <path d="M-26 14 L26 14" stroke="#7cc057" strokeWidth="4" />
+    <path d="M-34 24 L34 24" stroke="#ffcf4d" strokeWidth="4" />
+  </g>
+)
+const AppleSlice = ({ x, y, r = 0 }) => (
+  <g transform={`translate(${x} ${y}) rotate(${r})`}><path d="M-16 0 A16 16 0 0 1 16 0 Z" fill="#fff3d6" stroke="#d6453a" strokeWidth="4" /><circle cx="-4" cy="-6" r="1.6" fill="#6b4a2a" /><circle cx="4" cy="-6" r="1.6" fill="#6b4a2a" /></g>
+)
+const CheeseString = ({ x, y, r = 0 }) => <rect x={x - 6} y={y - 30} width="12" height="60" rx="6" fill="#fff6dc" stroke={O} strokeWidth="2.2" transform={`rotate(${r} ${x} ${y})`} />
+const CarrotStick = ({ x, y, r = 0 }) => <rect x={x - 5} y={y - 22} width="10" height="44" rx="5" fill="#f28c38" stroke={O} strokeWidth="2" transform={`rotate(${r} ${x} ${y})`} />
+const Dip = ({ x, y, c = '#ead3a2' }) => (
+  <g transform={`translate(${x} ${y})`}><ellipse rx="34" ry="20" fill="#fffaf0" stroke={O} strokeWidth={SW} /><ellipse rx="26" ry="13" fill={c} />
+    <path d="M-14 -2 q14 -8 28 0" stroke="#c9a46a" strokeWidth="2.4" fill="none" /><circle cx="0" cy="2" r="3" fill="#b0702a" /></g>
+)
+const Cracker = ({ x, y, r = 0 }) => (
+  <g transform={`translate(${x} ${y}) rotate(${r})`}><rect x="-18" y="-18" width="36" height="36" rx="4" fill="#e9b867" stroke={O} strokeWidth="2.2" />
+    {[[-8, -8], [8, -8], [-8, 8], [8, 8], [0, 0]].map(([dx, dy], i) => <circle key={i} cx={dx} cy={dy} r="1.8" fill="#b47a32" />)}</g>
+)
+const RiceCake = ({ x, y, top }) => (
+  <g transform={`translate(${x} ${y})`}><ellipse rx="30" ry="20" fill="#f7ecd2" stroke={O} strokeWidth={SW} />
+    {top && <ellipse rx="22" ry="13" fill={top} />}
+    {[[-14, -6], [6, -10], [14, 4], [-4, 8], [-18, 6]].map(([dx, dy], i) => <circle key={i} cx={dx} cy={dy} r="1.8" fill="#e3d2a8" />)}</g>
+)
+const YogurtCup = ({ x, y, c = '#f7a8be' }) => (
+  <g transform={`translate(${x} ${y})`}><path d="M-20 -22 L20 -22 L15 26 L-15 26 Z" fill="#fffaf0" stroke={O} strokeWidth={SW} strokeLinejoin="round" />
+    <rect x="-18" y="-6" width="35" height="14" fill={c} transform="skewX(-2)" /><ellipse cx="0" cy="-22" rx="20" ry="5" fill={c} stroke={O} strokeWidth="2" /></g>
+)
+const Strawberry = ({ x, y, r = 0 }) => (
+  <g transform={`translate(${x} ${y}) rotate(${r})`}><path d="M-11 -6 C -12 10, -2 18, 0 18 C 2 18, 12 10, 11 -6 C 6 -10, -6 -10, -11 -6 Z" fill="#e23b45" stroke={O} strokeWidth="1.8" />
+    <path d="M-8 -8 l8 4 l8 -4 l-4 -4 l-4 3 l-4 -3 Z" fill="#4f9a3a" stroke={O} strokeWidth="1.2" />{[[-4, 2], [4, 4], [0, 10]].map(([a, b], i) => <circle key={i} cx={a} cy={b} r="1.2" fill="#ffe27a" />)}</g>
+)
+const Banana = ({ x, y, r = 0 }) => (
+  <path transform={`translate(${x} ${y}) rotate(${r})`} d="M-40 -8 C -24 18, 24 18, 40 -8 C 36 -4, 30 -2, 26 0 C 10 8, -10 8, -26 0 C -32 -2, -36 -4, -40 -8 Z" fill="#ffd84a" stroke={O} strokeWidth={SW} strokeLinejoin="round" />
+)
+const Popcorn = ({ x, y }) => <g transform={`translate(${x} ${y})`}>{[[0, 0, 7], [6, -4, 6], [-5, -4, 6], [2, 5, 5]].map(([a, b, r], i) => <circle key={i} cx={a} cy={b} r={r} fill="#fffbe9" stroke={O} strokeWidth="1.3" />)}<circle cx="1" cy="2" r="2" fill="#f2c230" /></g>
+const Nut = ({ x, y, c }) => <ellipse cx={x} cy={y} rx="5.5" ry="4" fill={c} stroke={O} strokeWidth="1.3" />
+const CerealO = ({ x, y, c }) => <circle cx={x} cy={y} r="5" fill="none" stroke={c} strokeWidth="3.6" />
+const CheeseCube = ({ x, y }) => <Cube x={x} y={y} c="#ffb53d" s={15} />
+const GrilledCheese = ({ x, y, r = 0 }) => (
+  <g transform={`translate(${x} ${y}) rotate(${r})`}><path d="M-32 26 L0 -28 L32 26 Z" fill="#e0a04a" stroke={O} strokeWidth={SW} strokeLinejoin="round" />
+    <path d="M-30 22 L30 22" stroke="#ffcf3d" strokeWidth="6" /><path d="M-14 6 l6 -2 M4 -6 l6 -2" stroke="#b8702a" strokeWidth="2.4" /></g>
+)
+
+const PIECE = { toast: Toast, banana: BananaCoin, scramble: Scramble, bagel: BagelHalf, wrap: WrapHalf, sandwich: SandwichHalf, apple: AppleSlice,
+  cheesestring: CheeseString, carrot: CarrotStick, dip: Dip, cracker: Cracker, ricecake: RiceCake, cup: YogurtCup, strawberry: Strawberry,
+  wholebanana: Banana, popcorn: Popcorn, cheesecube: CheeseCube, grilledcheese: GrilledCheese }
+
+function Spread({ d, seed }) {
+  const items = d.items.map(([kind, x, y, extra], i) => {
+    const P = PIECE[kind]
+    return <P key={i} x={x} y={y} {...(extra || {})} />
+  })
+  const k = d.scale || 1.22
+  const big = <g transform={`translate(160 150) scale(${k}) translate(-160 -150)`}>{items}</g>
+  if (d.on === 'board') return <Board>{big}</Board>
+  if (d.on === 'roundboard') return <Board round>{big}</Board>
+  if (d.on === 'soupside') {
+    return (
+      <g>
+        <Board>{items}</Board>
+        <g transform="translate(96 78) scale(.52)"><Bowl seed={seed} top="#d8452f" spoon={false}><SoupBits bits={['cream', 'parsley']} /></Bowl></g>
+      </g>
+    )
+  }
+  return <Plate>{big}</Plate>
+}
+
+// a glass with layers (parfait)
+function Parfait() {
+  return (
+    <g>
+      <path d="M104 52 L216 52 L200 204 L120 204 Z" fill="#eef7fb" stroke={O} strokeWidth={SW} strokeLinejoin="round" />
+      <path d="M118 176 L202 176 L200 202 L120 202 Z" fill="#fffaf0" />
+      <path d="M115 142 L205 142 L202 176 L118 176 Z" fill="#c85a8a" />
+      <path d="M112 112 L208 112 L205 142 L115 142 Z" fill="#fffaf0" />
+      <path d="M109 84 L211 84 L208 112 L112 112 Z" fill="#e0b46a" />
+      {[[124, 96], [146, 100], [170, 94], [192, 100], [134, 160], [182, 162]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="3.4" fill="#b47a32" />)}
+      <path d="M104 52 L216 52 L200 204 L120 204 Z" fill="none" stroke={O} strokeWidth={SW} strokeLinejoin="round" />
+      <ellipse cx="160" cy="52" rx="56" ry="10" fill="#fffaf0" stroke={O} strokeWidth="2" />
+      {[[140, 46], [162, 40], [182, 48]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="8" fill="#4a5ab8" stroke={O} strokeWidth="1.8" />)}
+      <Strawberry x={150} y={38} r={-20} />
+      <path d="M200 70 L236 20" stroke="#cfccc6" strokeWidth="6" strokeLinecap="round" />
+    </g>
+  )
+}
+
+function SnackBowl({ seed, fill }) {
+  const pts = [...Array(18)].map((_, i) => [96 + ((i * 37) % 128), 88 + ((i * 53) % 30) - (i % 3) * 8])
+  return (
+    <Bowl seed={seed} top="#fff8e6" steam={false} spoon={false}>
+      <path d="M68 118 C 76 70, 244 70, 252 118 Z" fill={fill === 'popcorn' ? '#fff3c4' : '#c98b4d'} stroke={O} strokeWidth="2" />
+      {fill === 'popcorn'
+        ? pts.map(([x, y], i) => <Popcorn key={i} x={x} y={y} />)
+        : pts.map(([x, y], i) => i % 4 === 0 ? <rect key={i} x={x - 5} y={y - 5} width="10" height="10" rx="2" fill={['#e8473a', '#f2b632', '#4a90c8'][i % 3]} stroke={O} strokeWidth="1.2" />
+          : <Nut key={i} x={x} y={y} c={['#c98b4d', '#e9c27a', '#7b4a2a', '#5fb04a'][i % 4]} />)}
+    </Bowl>
+  )
+}
+
 // ---------------------------------------------------------------- dish recipes
 const DISH = {
   sheet_pan_chicken: { v: 'plate', p: 'chicken', s: ['potato', 'carrot', 'broccoli'] },
@@ -206,6 +337,28 @@ const DISH = {
   stuffed_peppers: { v: 'plate', p: 'stuffedpeppers', s: ['salad'] },
   cauliflower_dal: { v: 'soup', top: '#e8b84a', bits: ['cauliflower', 'spinach'] },
   shepherds_pie: { v: 'dish', fill: 'pie' },
+  // breakfasts
+  oatmeal_blueberry: { v: 'soup', top: '#ead9b0', bits: ['blueberry', 'oats', 'blueberry'] },
+  eggs_toast: { v: 'spread', items: [['toast', 116, 150, { r: -8 }], ['scramble', 208, 152]] },
+  yogurt_parfait: { v: 'parfait' },
+  pb_banana_toast: { v: 'spread', items: [['toast', 120, 150, { r: -6, top: '#c98b4d' }], ['toast', 206, 150, { r: 7, top: '#c98b4d' }], ['banana', 108, 140], ['banana', 126, 156], ['banana', 116, 168], ['banana', 196, 140], ['banana', 214, 156], ['banana', 202, 168]] },
+  cereal_bowl: { v: 'soup', top: '#fdf8ec', bits: ['cereal', 'banana', 'cereal', 'cereal'] },
+  bagel_jam: { v: 'spread', items: [['bagel', 118, 152], ['bagel', 204, 150, { top: '#e8a23e' }]] },
+  breakfast_wraps: { v: 'spread', on: 'board', items: [['wrap', 122, 146, { r: -10, fill: ['#ffe27a', '#ffcf4d', '#5fb04a'] }], ['wrap', 196, 150, { r: 12, fill: ['#ffe27a', '#e8473a', '#ffcf4d'] }]] },
+  // lunches
+  turkey_sandwich: { v: 'spread', items: [['sandwich', 124, 148, { r: -8 }], ['sandwich', 198, 152, { r: 10, layer: '#f0c9a8' }]] },
+  ham_wraps: { v: 'spread', on: 'roundboard', items: [['wrap', 122, 146, { r: -10, fill: ['#f3a2a6', '#3f8a35', '#f3a2a6'] }], ['wrap', 196, 150, { r: 12, fill: ['#3f8a35', '#f3a2a6', '#ffcf4d'] }]] },
+  hummus_wraps: { v: 'spread', on: 'board', items: [['dip', 214, 160], ['wrap', 112, 146, { r: -10, fill: ['#ead3a2', '#f28c38', '#4f9a3a'] }], ['wrap', 160, 140, { r: 12, fill: ['#e8473a', '#ead3a2', '#4f9a3a'] }]] },
+  chicken_caesar_wraps: { v: 'spread', items: [['wrap', 122, 146, { r: -10, fill: ['#7cc057', '#f3c07a', '#fffaf0'] }], ['wrap', 196, 150, { r: 12, fill: ['#f3c07a', '#7cc057', '#f3c07a'] }]] },
+  tomato_soup_grilled_cheese: { v: 'spread', on: 'soupside', scale: 1, items: [['grilledcheese', 196, 160, { r: 6 }], ['grilledcheese', 236, 140, { r: -14 }]] },
+  // snacks
+  apples_cheese: { v: 'spread', on: 'board', items: [['apple', 96, 132, { r: -10 }], ['apple', 128, 150, { r: 8 }], ['apple', 100, 176, { r: -4 }], ['cheesestring', 190, 148, { r: 70 }], ['cheesestring', 214, 168, { r: 64 }]] },
+  carrots_hummus: { v: 'spread', on: 'board', items: [['dip', 116, 150], ['carrot', 186, 148, { r: 60 }], ['carrot', 208, 132, { r: 70 }], ['carrot', 214, 168, { r: 54 }], ['carrot', 236, 150, { r: 76 }]] },
+  yogurt_berries: { v: 'spread', items: [['cup', 116, 136], ['cup', 166, 140, { c: '#f2c86a' }], ['strawberry', 214, 156, { r: 20 }], ['strawberry', 236, 140, { r: -10 }], ['strawberry', 108, 176, { r: -30 }]] },
+  popcorn_snack: { v: 'snackbowl', fill: 'popcorn' },
+  trail_mix_bananas: { v: 'snackbowl', fill: 'trail' },
+  crackers_cheddar: { v: 'spread', on: 'board', items: [['cracker', 96, 136, { r: -8 }], ['cracker', 130, 150, { r: 10 }], ['cracker', 98, 176, { r: 4 }], ['cheesecube', 190, 138], ['cheesecube', 212, 150], ['cheesecube', 194, 164], ['cheesecube', 226, 174]] },
+  rice_cakes_sunbutter: { v: 'spread', items: [['ricecake', 120, 146, { top: '#d6a24a' }], ['ricecake', 200, 152, { top: '#d6a24a' }], ['banana', 110, 142], ['banana', 128, 150], ['banana', 196, 146]] },
 }
 
 // toppings that sit on a bowl surface (cx 160, cy ~112)
@@ -252,6 +405,10 @@ function SoupBits({ bits }) {
     if (b === 'peas') out.push(<Pea key={i} x={x} y={y} />, <Pea key={i + 'b'} x={x + 8} y={y + 4} />)
     if (b === 'chicken') out.push(<Cube key={i} x={x} y={y} c="#f3c07a" s={12} />, <Cube key={i + 'b'} x={x + 14} y={y + 3} c="#f3c07a" s={11} />)
     if (b === 'cream') out.push(<path key={i} d={`M${x - 10} ${y} q10 -10 20 0 q-10 8 -20 0`} stroke="#fffaf0" strokeWidth="4" fill="none" />)
+    if (b === 'blueberry') out.push(<g key={i}>{[0, 9, 4].map((d, j) => <circle key={j} cx={x + d} cy={y + (j === 2 ? 7 : 0)} r="5" fill="#4a5ab8" stroke={O} strokeWidth="1.4" />)}</g>)
+    if (b === 'oats') out.push(<path key={i} d={`M${x - 14} ${y} q14 -10 28 0`} stroke="#c9782a" strokeWidth="4" fill="none" strokeLinecap="round" />)
+    if (b === 'cereal') out.push(<g key={i}>{[0, 11, 5].map((d, j) => <CerealO key={j} x={x + d} y={y + (j === 2 ? 7 : -1)} c={['#e0a04a', '#d38a3e', '#e9b867'][j]} />)}</g>)
+    if (b === 'banana') out.push(<BananaCoin key={i} x={x} y={y} />, <BananaCoin key={i + 'b'} x={x + 13} y={y + 4} />)
     if (b === 'cauliflower') out.push(<g key={i}>{[0, 7, 14].map((d) => <circle key={d} cx={x + d - 7} cy={y - (d === 7 ? 4 : 0)} r="5" fill="#fffbe9" stroke={O} strokeWidth="1.4" />)}</g>)
   })
   return out
@@ -420,6 +577,17 @@ function DishBody({ k, seed }) {
           )}
         </Pan>
       )
+    case 'spread':
+      return <Spread d={d} seed={seed} />
+    case 'parfait':
+      return <Parfait />
+    case 'snackbowl':
+      return (
+        <g>
+          <SnackBowl seed={seed} fill={d.fill} />
+          {d.fill === 'trail' && <Banana x={240} y={196} r={-12} />}
+        </g>
+      )
     case 'dish':
       return (
         <Pan dish>
@@ -514,10 +682,22 @@ const ING = {
   frozen_veg: <g><path d="M14 16 L50 16 L48 54 L16 54 Z" fill="#9fd0f0" stroke={O} strokeWidth="2.4" /><Pea x={26} y={36} /><Corn x={36} y={40} /><CarrotCoin x={32} y={30} r={4} /></g>,
   fries: <g>{[0, 7, 14, 21].map((d, i) => <rect key={d} x={18 + d} y="14" width="6" height="30" rx="2" transform={`rotate(${-10 + i * 6} ${21 + d} 30)`} fill="#ffd24d" stroke={O} strokeWidth="1.6" />)}<path d="M14 36 L50 36 L46 54 L18 54 Z" fill="#e8473a" stroke={O} strokeWidth="2.4" /></g>,
   pierogi: <g>{[[24, 38], [40, 32]].map(([x, y], i) => <path key={i} transform={`translate(${x} ${y})`} d="M-14 4 A14 11 0 0 1 14 4 Z" fill="#f4d79a" stroke={O} strokeWidth="2.2" />)}</g>,
+  cereal: <g><rect x="14" y="10" width="36" height="46" rx="3" fill="#e8a23e" stroke={O} strokeWidth="2.4" /><ellipse cx="32" cy="36" rx="12" ry="9" fill="#fffaf0" stroke={O} strokeWidth="1.6" />{[[28, 34], [36, 37], [31, 40]].map(([x, y], i) => <CerealO key={i} x={x} y={y} c="#c9782a" />)}</g>,
+  granola: <g><path d="M16 18 L48 18 L46 54 L18 54 Z" fill="#fffaf0" stroke={O} strokeWidth="2.4" />{[[24, 34], [32, 30], [40, 36], [28, 44], [38, 46], [32, 40]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="3.6" fill={i % 2 ? '#c98b4d' : '#e0b46a'} stroke={O} strokeWidth="1" />)}</g>,
+  banana: <g transform="translate(32 34) scale(.6)"><Banana x={0} y={0} r={-20} /><Banana x={4} y={10} r={-14} /></g>,
+  bagel: <g transform="translate(32 34) scale(.72)"><BagelHalf x={0} y={0} top="#e0b46a" /></g>,
+  jam: <g><rect x="16" y="22" width="32" height="32" rx="6" fill="#c8303f" stroke={O} strokeWidth="2.4" /><rect x="14" y="14" width="36" height="10" rx="3" fill="#f4f0ea" stroke={O} strokeWidth="2.4" /><rect x="20" y="32" width="24" height="12" fill="#fffaf0" /></g>,
+  deli: <g>{[0, 6, 12].map((d) => <ellipse key={d} cx={26 + d} cy={36 - d / 2} rx="16" ry="11" fill="#f3b2a6" stroke={O} strokeWidth="2" />)}</g>,
+  dip: <g transform="translate(32 36) scale(.7)"><Dip x={0} y={0} /></g>,
+  crackers: <g transform="translate(32 34) scale(.75)"><Cracker x={-6} y={4} r={-10} /><Cracker x={8} y={-6} r={12} /></g>,
+  popcorn: <g><path d="M18 28 L46 28 L42 56 L22 56 Z" fill="#e8473a" stroke={O} strokeWidth="2.4" /><path d="M27 28 L26 56 M37 28 L38 56" stroke="#fffaf0" strokeWidth="3" />{[[22, 24], [30, 20], [38, 22], [44, 26], [34, 14], [26, 16]].map(([x, y], i) => <Popcorn key={i} x={x} y={y} />)}</g>,
+  cheese_snack: <g><CheeseString x={26} y={34} r={-14} /><CheeseString x={40} y={34} r={10} /></g>,
+  yogurt_cup: <g transform="translate(32 34) scale(.85)"><YogurtCup x={0} y={0} /></g>,
+  nuts: <g>{[[22, 30, '#c98b4d'], [32, 26, '#e9c27a'], [42, 32, '#7b4a2a'], [26, 40, '#5fb04a'], [38, 42, '#c98b4d'], [32, 34, '#e9c27a']].map(([x, y, c], i) => <Nut key={i} x={x} y={y} c={c} />)}</g>,
   whole: <g transform="translate(32 32)"><circle r="18" fill="#e9c27a" stroke={O} strokeWidth="2.4" /></g>,
 }
 const CATEGORY_FALLBACK = { Produce: 'greens', 'Meat & Seafood': 'beef_cut', 'Dairy & Eggs': 'milk', Bakery: 'bread', Pantry: 'spice', Frozen: 'frozen_veg' }
-const KEY_OVERRIDES = { whole_chicken: 'whole_chicken', blueberries: 'berries', cauliflower: 'whole', fiddleheads: 'green_beans', quinoa: 'rice', mozzarella: 'cheese', greek_yogurt: 'sour_cream', oat_milk: 'milk', gf_bread: 'bread', corn_tortillas: 'wrap', tortillas: 'wrap', lemons: 'citrus', limes: 'citrus', red_onion: 'onion', zucchini: 'cucumber', ginger: 'potato', cabbage: 'greens', romaine: 'greens', spinach: 'greens', cilantro: 'herb', green_onion: 'herb' }
+const KEY_OVERRIDES = { strawberries: 'berries', baby_carrots: 'carrot', whole_chicken: 'whole_chicken', blueberries: 'berries', cauliflower: 'whole', fiddleheads: 'green_beans', quinoa: 'rice', mozzarella: 'cheese', greek_yogurt: 'sour_cream', oat_milk: 'milk', gf_bread: 'bread', corn_tortillas: 'wrap', tortillas: 'wrap', lemons: 'citrus', limes: 'citrus', red_onion: 'onion', zucchini: 'cucumber', ginger: 'potato', cabbage: 'greens', romaine: 'greens', spinach: 'greens', cilantro: 'herb', green_onion: 'herb' }
 
 export function IngredientArt({ k, group, category, className = '' }) {
   const seed = hash(k)

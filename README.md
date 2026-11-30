@@ -1,9 +1,10 @@
 # Family Table (working name)
 
 A hackathon prototype for the Sobeys family (Challenge 2: *Reinvent the Grocery Shopping Experience*).
-It builds a week of family dinners from **local store deals** and a **10-question household profile**:
-budget, allergies, diets, tastes, cook time, pantry, store and priorities. It turns the plan into one
-aisle-sorted shopping list. Built in the style of LocalLink's personalised trip planner.
+It plans a family's week (dinners, plus breakfasts, lunches and snacks if they want them) from **local store deals**
+and a **10-question household profile**: budget, allergies, diets, tastes, cook time, pantry, store and priorities.
+It turns the plan into one aisle-sorted shopping list and a Voilà cart preview. Inspired by the idea behind
+LocalLink's personalised trip planner, with its own design.
 
 > All stores, prices, deals and households are **synthetic** and labelled "(Demo)". Store locations are approximate.
 
@@ -14,7 +15,7 @@ aisle-sorted shopping list. Built in the style of LocalLink's personalised trip 
 
 | Role | What they can do |
 |---|---|
-| **Shopper** | 10-question setup → personalised weekly plan with a reason for every pick → lock/swap dinners → aisle-sorted list with safe swaps and "shelf empty" reports → deals feed → "What can I make tonight?" from markdowns → store map |
+| **Shopper** | 10-question setup → personalised weekly plan with a reason for every pick → lock/swap dinners, thumbs up/down → breakfasts, lunches and snacks inside the same budget → budgeting page by meal → aisle-sorted list with safe swaps and "shelf empty" reports → Voilà cart preview → deals feed → "What can I make tonight?" from markdowns → "Ask Family Table" assistant → store map · English/French |
 | **Store teammate** | Restock Pulse (anonymous empty-shelf signals ranked by priority) · planned demand vs. stock, with a capped "help move this" lever · post Enjoy Tonight markdowns |
 | **Head office admin** | KPI dashboard (k-anonymised) · deals CRUD + flyer CSV import · allergen/diet verification queue · product catalogue · recipe library · rotate the flyer week |
 
@@ -61,7 +62,8 @@ cd frontend && npm install && npm run dev
 
 Open http://localhost:5174. The dev server proxies `/api` to the backend on port 8001, so it can run next to other projects that use 5173 and 8000.
 
-Optional AI summary: set `ANTHROPIC_API_KEY` before starting the backend. Without it, a template summary is used.
+Optional AI: set `ANTHROPIC_API_KEY` before starting the backend to have Claude write the weekly note and answer open
+questions in the assistant. Without it, template text is used and the assistant still handles all the common requests.
 
 ## Tests and checks
 
@@ -75,14 +77,22 @@ python scripts/check_no_emoji.py
 
 ## Images
 
-Photos are local copies of Wikimedia Commons images with attribution in `frontend/public/img/credits.json`
-(shown on the in-app Credits page). To import or refresh them:
+Dishes and ingredients are SVG illustrations drawn in code (`frontend/src/components/illustrations.jsx`), so every
+recipe has matching art with no image files. City cards use Wikimedia Commons photos where one has been imported
+(credited in `frontend/public/img/credits.json` and on the in-app Credits page), otherwise a drawn postcard.
+To refresh the city photos:
 
 ```bash
-cd backend && python -m app.seed.fetch_images
+cd backend && python -m app.seed.fetch_images --only cities
 ```
 
-Anything not yet imported falls back to a clean icon tile.
+## Browser smoke test
+
+With the backend running (it also serves the built frontend), run:
+
+```bash
+cd frontend && npm run build && BASE_URL=http://localhost:8000 node e2e/smoke.mjs
+```
 
 ## Stack
 

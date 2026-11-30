@@ -3,12 +3,13 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
 import FoodImg from './FoodImg'
+import { t } from '../lib/i18n'
 
 const ICON = { city: MapPin, store: Store, recipe: ChefHat, product: ShoppingBasket }
 const HEAD = { city: 'Cities', store: 'Stores', recipe: 'Recipes', product: 'Products' }
 
 /** LocalLink-style search with grouped autocomplete. */
-export default function SearchBox({ autoFocus, onPick, big, placeholder = 'Search a city, store, recipe or ingredient' }) {
+export default function SearchBox({ autoFocus, onPick, big, placeholder }) {
   const [q, setQ] = useState('')
   const [res, setRes] = useState([])
   const [open, setOpen] = useState(false)
@@ -16,8 +17,8 @@ export default function SearchBox({ autoFocus, onPick, big, placeholder = 'Searc
 
   useEffect(() => {
     if (q.trim().length < 2) { setRes([]); return }
-    const t = setTimeout(() => api(`/search?q=${encodeURIComponent(q)}`).then(setRes).catch(() => setRes([])), 160)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => api(`/search?q=${encodeURIComponent(q)}`).then(setRes).catch(() => setRes([])), 160)
+    return () => clearTimeout(timer)
   }, [q])
 
   const go = (r) => {
@@ -28,26 +29,26 @@ export default function SearchBox({ autoFocus, onPick, big, placeholder = 'Searc
     else nav(`/deals?q=${encodeURIComponent(r.title)}`)
   }
 
-  const groups = ['city', 'store', 'recipe', 'product'].map((t) => [t, res.filter((r) => r.type === t)]).filter(([, l]) => l.length)
+  const groups = ['city', 'store', 'recipe', 'product'].map((kind) => [kind, res.filter((r) => r.type === kind)]).filter(([, l]) => l.length)
 
   return (
     <div className="relative w-full">
       <div className={`flex items-center gap-2 rounded-xl border border-line-strong bg-surface focus-within:border-primary ${big ? 'h-14 px-5 text-lg' : 'h-12 px-4'}`}>
         <Search className="size-5 text-muted shrink-0" aria-hidden />
         <input
-          autoFocus={autoFocus} value={q} placeholder={placeholder}
+          autoFocus={autoFocus} value={q} placeholder={placeholder || t('Search a city, store, recipe or ingredient')}
           onChange={(e) => { setQ(e.target.value); setOpen(true) }}
           onFocus={() => setOpen(true)}
           onKeyDown={(e) => e.key === 'Enter' && res[0] && go(res[0])}
-          aria-label="Search" className="flex-1 bg-transparent outline-none placeholder:text-muted min-w-0"
+          aria-label={t("Search")} className="flex-1 bg-transparent outline-none placeholder:text-muted min-w-0"
         />
-        {q && <button aria-label="Clear" onClick={() => setQ('')} className="rounded-full p-1 hover:bg-surface-2"><X className="size-4" /></button>}
+        {q && <button aria-label={t("Clear")} onClick={() => setQ('')} className="rounded-full p-1 hover:bg-surface-2"><X className="size-4" /></button>}
       </div>
       {open && groups.length > 0 && (
         <div className="card anim-pop absolute left-0 right-0 mt-2 z-50 max-h-[60vh] overflow-auto py-2 text-left">
-          {groups.map(([t, list]) => (
-            <div key={t}>
-              <div className="px-4 pt-2 pb-1 font-serif italic text-sm text-accent">{HEAD[t]}</div>
+          {groups.map(([kind, list]) => (
+            <div key={kind}>
+              <div className="px-4 pt-2 pb-1 font-serif italic text-sm text-accent">{t(HEAD[kind])}</div>
               {list.map((r) => {
                 const Icon = ICON[r.type]
                 return (

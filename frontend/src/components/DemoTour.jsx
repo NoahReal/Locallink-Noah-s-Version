@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useApp } from '../lib/app'
+import { t } from '../lib/i18n'
 
 /**
  * The 2-minute presenter tour: five stops across all three roles, with one talking point each.
@@ -88,7 +89,7 @@ export default function DemoTour() {
   const offPath = loc.pathname !== stop.path
 
   return (
-    <div className="no-print fixed inset-x-0 bottom-0 z-[1500] p-3 sm:p-4" role="region" aria-label="Demo tour">
+    <div className="no-print fixed inset-x-0 bottom-0 z-[1500] p-3 sm:p-4" role="region" aria-label={t("Demo tour")}>
       <div className="anim-rise mx-auto max-w-4xl rounded-xl border border-line-strong bg-primary text-surface shadow-2xl">
         <div className="flex h-1 overflow-hidden rounded-t-xl bg-white/15" aria-hidden>
           <div className="bg-accent transition-[width] duration-500 ease-out" style={{ width: `${((tourStep + 1) / TOUR.length) * 100}%` }} />
@@ -100,23 +101,23 @@ export default function DemoTour() {
               <span className="font-serif normal-case italic tracking-normal">{stop.role === 'shopper' ? 'as a shopper' : stop.role === 'teammate' ? 'as a store teammate' : 'as head office'}</span>
             </div>
             <div key={tourStep} className="anim-fade">
-              <div className="mt-1 font-serif text-lg font-semibold leading-snug">{stop.title}</div>
-              <p className="mt-0.5 text-sm leading-relaxed opacity-85">{stop.say}</p>
+              <div className="mt-1 font-serif text-lg font-semibold leading-snug">{t(stop.title)}</div>
+              <p className="mt-0.5 text-sm leading-relaxed opacity-85">{t(stop.say)}</p>
             </div>
             {err && <p className="mt-1 text-sm text-[#ffd2c6]">{err}</p>}
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {offPath && !busy && (
-              <button onClick={() => go(tourStep)} className="rounded-lg px-3 py-2 text-sm font-semibold underline underline-offset-4 opacity-90 hover:opacity-100">Back to this stop</button>
+              <button onClick={() => go(tourStep)} className="rounded-lg px-3 py-2 text-sm font-semibold underline underline-offset-4 opacity-90 hover:opacity-100">{t("Back to this stop")}</button>
             )}
-            <button onClick={() => go(tourStep - 1)} disabled={tourStep === 0 || busy} aria-label="Previous stop"
+            <button onClick={() => go(tourStep - 1)} disabled={tourStep === 0 || busy} aria-label={t("Previous stop")}
               className="grid size-10 place-items-center rounded-lg border border-white/25 hover:bg-white/10 disabled:opacity-30"><ArrowLeft className="size-4" /></button>
             <button onClick={() => go(tourStep + 1)} disabled={busy}
               className="inline-flex h-10 items-center gap-2 rounded-lg bg-accent px-4 font-semibold text-white hover:bg-accent-strong">
               {busy ? <Loader2 className="size-4 animate-spin" /> : null}
               {last ? 'Finish' : 'Next'} {!busy && !last && <ArrowRight className="size-4" />}
             </button>
-            <button onClick={() => setTourStep(null)} aria-label="End tour" className="grid size-10 place-items-center rounded-lg hover:bg-white/10"><X className="size-4" /></button>
+            <button onClick={() => setTourStep(null)} aria-label={t("End tour")} className="grid size-10 place-items-center rounded-lg hover:bg-white/10"><X className="size-4" /></button>
           </div>
         </div>
       </div>

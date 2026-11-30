@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import Assistant from './components/Assistant'
 import DemoTour from './components/DemoTour'
 import NavBar from './components/NavBar'
 import { Spinner } from './components/ui'
@@ -14,9 +15,11 @@ import RecipePage from './pages/customer/Recipe'
 import Recipes from './pages/customer/Recipes'
 import Setup from './pages/customer/Setup'
 import Tonight from './pages/customer/Tonight'
+import Voila from './pages/customer/Voila'
 import Landing from './pages/Landing'
 import Login from './pages/Login'
 import Stores from './pages/Stores'
+import { t } from './lib/i18n'
 
 const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'))
 const AdminDeals = lazy(() => import('./pages/admin/Deals'))
@@ -41,9 +44,10 @@ export default function App() {
   const bare = loc.pathname === '/setup' // the setup questions get a full-focus page
   return (
     <div className="min-h-dvh flex flex-col">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-[3000] focus:m-2 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-white">Skip to content</a>
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-[3000] focus:m-2 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-white">{t("Skip to content")}</a>
       <NavBar />
       <DemoTour />
+      <Assistant />
       <main id="main" className={`flex-1 ${bare ? '' : 'mx-auto w-full max-w-7xl px-4 py-8'} ${tourStep != null ? 'pb-48' : ''}`}>
         <div key={loc.pathname} className={bare ? '' : 'anim-page'}>
         <Suspense fallback={<Spinner />}>
@@ -59,6 +63,7 @@ export default function App() {
           <Route path="/tonight" element={<Guard roles={['customer']}><Tonight /></Guard>} />
           <Route path="/recipes" element={<Guard roles={['customer']}><Recipes /></Guard>} />
           <Route path="/budget" element={<Guard roles={['customer']}><Budget /></Guard>} />
+          <Route path="/voila" element={<Guard roles={['customer']}><Voila /></Guard>} />
           <Route path="/deals" element={<Guard><Deals /></Guard>} />
           <Route path="/recipe/:id" element={<Guard><RecipePage /></Guard>} />
           <Route path="/team" element={<Guard roles={['teammate', 'admin']}><TeamRestock /></Guard>} />
@@ -79,9 +84,9 @@ export default function App() {
           <div className="mx-auto flex max-w-7xl flex-wrap items-baseline justify-between gap-3 px-4 py-8 text-sm text-muted">
             <span className="max-w-xl">
               <span className="font-serif text-base font-semibold text-ink">{APP_NAME}</span> <span className="font-serif italic">{APP_BYLINE}</span>
-              <span className="mt-1 block">{PROTOTYPE_NOTE}</span>
+              <span className="mt-1 block">{t(PROTOTYPE_NOTE)}</span>
             </span>
-            <span>Works with Scene+ and Voilà by Sobeys (pilot). Maps &copy; OpenStreetMap contributors. <a className="text-primary underline underline-offset-2" href="/credits">Photo credits</a></span>
+            <span>{t('Works with Scene+ and Voilà by Sobeys (pilot). Maps © OpenStreetMap contributors.')} <a className="text-primary underline underline-offset-2" href="/credits">{t("Credits")}</a></span>
           </div>
         </footer>
       )}

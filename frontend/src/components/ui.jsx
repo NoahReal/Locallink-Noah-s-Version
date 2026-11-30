@@ -1,6 +1,7 @@
 import { Baby, Clock, Heart, Home, Info, Leaf, Loader2, Recycle, ShieldCheck, Star, Store, Tag, X, Zap } from 'lucide-react'
 import { useEffect } from 'react'
 import { DEAL, ORIGIN } from '../lib/format'
+import { t } from '../lib/i18n'
 
 export function Button({ variant = 'primary', size = 'md', className = '', busy, children, ...props }) {
   const v = {
@@ -37,16 +38,16 @@ const DEAL_ICON = { markdown: Zap, flyer: Tag, scene_plus: Star }
 export const DealChip = ({ type }) => {
   if (!type || !DEAL[type]) return null
   const I = DEAL_ICON[type]
-  return <Chip className={DEAL[type].cls}><I className="size-3" aria-hidden />{DEAL[type].short}</Chip>
+  return <Chip className={DEAL[type].cls}><I className="size-3" aria-hidden />{t(DEAL[type].short)}</Chip>
 }
 export const OriginChip = ({ origin, hideImport = true }) =>
   !origin || (hideImport && origin !== 'local_atlantic') ? null : (
-    <Chip className={ORIGIN[origin].cls}>{origin === 'local_atlantic' && <Leaf className="size-3" aria-hidden />}{ORIGIN[origin].short}</Chip>
+    <Chip className={ORIGIN[origin].cls}>{origin === 'local_atlantic' && <Leaf className="size-3" aria-hidden />}{t(ORIGIN[origin].short)}</Chip>
   )
 
 /** Sobeys' own label. */
 export const BrandChip = ({ brand }) =>
-  brand === 'Compliments' ? <Chip className="bg-primary-soft text-primary-strong" title="Sobeys' own brand">Compliments</Chip> : null
+  brand === 'Compliments' ? <Chip className="bg-primary-soft text-primary-strong" title={t("Sobeys' own brand")}>{t("Compliments")}</Chip> : null
 
 export function Card({ className = '', children, ...p }) {
   return <div className={`card ${className}`} {...p}>{children}</div>
@@ -65,7 +66,7 @@ export function ErrorBox({ error, onRetry }) {
   return (
     <div role="alert" className="rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-danger flex items-center justify-between gap-3">
       <span>{error.message || String(error)}</span>
-      {onRetry && <Button size="sm" variant="ghost" onClick={onRetry}>Try again</Button>}
+      {onRetry && <Button size="sm" variant="ghost" onClick={onRetry}>{t("Try again")}</Button>}
     </div>
   )
 }
@@ -122,7 +123,7 @@ export function Modal({ open, onClose, title, children, wide }) {
       >
         <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-line bg-surface px-5 py-4">
           <h2 className="font-serif text-xl font-semibold">{title}</h2>
-          <button onClick={onClose} aria-label="Close" className="rounded-md p-1.5 hover:bg-surface-2"><X className="size-5" /></button>
+          <button onClick={onClose} aria-label={t("Close")} className="rounded-md p-1.5 hover:bg-surface-2"><X className="size-5" /></button>
         </div>
         <div className="p-5">{children}</div>
       </div>

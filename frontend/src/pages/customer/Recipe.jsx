@@ -5,6 +5,7 @@ import { Card, Chip, ErrorBox, OriginChip, Spinner } from '../../components/ui'
 import { api } from '../../lib/api'
 import { useLoad } from '../../lib/app'
 import { ALLERGEN_LABELS, CUISINE_LABELS, label, money } from '../../lib/format'
+import { t } from '../../lib/i18n'
 
 export default function RecipePage() {
   const { id } = useParams()
@@ -15,7 +16,7 @@ export default function RecipePage() {
   const { recipe: r, ingredients, verdict } = data
   return (
     <div className="max-w-4xl mx-auto">
-      <button onClick={() => nav(-1)} className="mb-4 flex items-center gap-1 font-semibold text-primary"><ArrowLeft className="size-4" />Back</button>
+      <button onClick={() => nav(-1)} className="mb-4 flex items-center gap-1 font-semibold text-primary"><ArrowLeft className="size-4" />{t("Back")}</button>
       <Card className="overflow-hidden">
         <FoodImg k={r.key} protein={r.protein} alt={r.title} className="h-64 sm:h-80" rounded="" />
         <div className="p-6">
@@ -23,8 +24,8 @@ export default function RecipePage() {
             <Chip>{CUISINE_LABELS[r.cuisine] || label(r.cuisine)}</Chip>
             <Chip><Clock className="size-3" />{r.cook_min} min</Chip>
             <Chip>{label(r.difficulty)}</Chip>
-            {r.kid_friendly && <Chip>Kid-friendly</Chip>}
-            {r.healthy && <Chip className="bg-ok-soft text-ok">Healthier pick</Chip>}
+            {r.kid_friendly && <Chip>{t("Kid-friendly")}</Chip>}
+            {r.healthy && <Chip className="bg-ok-soft text-ok">{t("Healthier pick")}</Chip>}
           </div>
           <h1 className="display mt-3 text-4xl">{r.title}</h1>
           {verdict && (
@@ -53,11 +54,11 @@ export default function RecipePage() {
                     <OriginChip origin={i.origin} />
                   </li>
                 ))}
-                <li className="text-sm text-muted pt-1">Plus salt, pepper and cooking oil.</li>
+                <li className="text-sm text-muted pt-1">{t("Plus salt, pepper and cooking oil.")}</li>
               </ul>
             </div>
             <div>
-              <h2 className="font-serif text-xl font-semibold mb-3">Steps</h2>
+              <h2 className="font-serif text-xl font-semibold mb-3">{t("Steps")}</h2>
               <ol className="space-y-3">
                 {r.steps.map((s, i) => (
                   <li key={i} className="flex gap-3"><span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary text-white text-sm font-bold">{i + 1}</span><span>{s}</span></li>

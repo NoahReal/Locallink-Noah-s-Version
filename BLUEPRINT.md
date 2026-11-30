@@ -12,7 +12,11 @@
 > - **Three roles:** shopper, **store teammate** (Restock Pulse, planned demand, markdowns) and head-office admin.
 > - **Footprint:** Halifax first, plus every Maritime metro and Summerside and Amherst (11 cities, 24 demo stores), on OpenStreetMap.
 > - **AI summary:** Claude writes the "week at a glance" from plan facts only, with a template fallback.
-> - **Web-only demo**, no emoji anywhere on the site, subtle motion, and photos as local copies of Wikimedia Commons images with credits.
+> - **Web-only demo**, no emoji anywhere on the site, subtle motion, and hand-drawn SVG illustrations for every dish and ingredient (city photos from Wikimedia Commons, credited).
+> - **Whole week, one budget:** dinners plus optional breakfasts, lunches and snacks, with the budget split by meal type (dinner 55%, lunch 22%, breakfast 15%, snacks 8%, rebalanced over the meals a household actually plans).
+> - **Learns from feedback:** thumbs up, thumbs down and "never again" on any recipe shape future plans.
+> - **Ask Family Table:** an in-app assistant that answers from the plan (budget, allergies, deals, any day) and can swap a dinner or add meals. Common requests are handled deterministically; Claude only answers open questions from household facts and never makes allergy rulings.
+> - **English and French**, a Voilà cart preview, dark mode, phone layout and a WCAG AA contrast pass.
 > - **Hosting:** https://atlanticgroceryproject.food (see DEPLOY.md).
 
 ---
@@ -338,12 +342,16 @@ POST /api/admin/demo/rotate-week
 
 ## 13. Visual design direction
 
-- **Feel:** warm, family, grocery-fresh. "LocalLink-style" deal cards on the deals page; calmer editorial layout on the plan page.
-- **Palette (Sobeys-inspired, not copied):** deep green primary (#0B6B3A-ish), cream background, tomato-red for savings/markdowns, maple accent for local . Run a contrast check before finalizing.
-- **Badges:**  Flyer ·  Scene+ ·  Enjoy Tonight ·  Local ·  Reuses ingredient ·  Allergen-checked.
-- **Type:** one friendly sans (e.g. Inter or Nunito), with big numerals for prices and savings.
-- **Admin:** same tokens, denser tables, left sidebar nav.
-- **Branding caution:** don't use real Sobeys logos or trademarks without permission. Use a text wordmark and say "Prototype for Sobeys Inc. hackathon".
+- **Direction: "Market Editorial".** Paper-cream surfaces, deep forest green, tomato-red accent, Fraunces serif headlines
+  with italic kickers, DM Sans body text. It reads like a market flyer crossed with a food magazine, deliberately unlike
+  LocalLink's look.
+- **Illustrations:** flat, outlined SVG drawings of each dish (plates, bowls, pans, boards, glasses) and ingredient,
+  composed from shared parts so the art always matches the recipe. No stock photos.
+- **Badges:** text chips with line icons for Flyer, Scene+, Enjoy Tonight, Atlantic local and Compliments. No emoji.
+- **Motion:** short fades and staggered reveals only, all switched off under `prefers-reduced-motion`.
+- **Accessibility:** WCAG AA contrast in light and dark themes (checked with axe-core), larger-text toggle, skip link,
+  keyboard-reachable controls.
+- **Branding caution:** no real Sobeys logos. A text wordmark with "by Sobeys" and a clear prototype note in the footer.
 
 ---
 

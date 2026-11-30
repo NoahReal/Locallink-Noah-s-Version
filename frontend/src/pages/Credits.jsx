@@ -1,6 +1,7 @@
 import { useCredits } from '../components/FoodImg'
 import { Card, PageHeader, Spinner } from '../components/ui'
 import { label } from '../lib/format'
+import { t } from '../lib/i18n'
 
 const link = 'text-primary underline underline-offset-2'
 
@@ -10,9 +11,8 @@ export default function Credits() {
   const rows = Object.entries(credits).sort(([a], [b]) => a.localeCompare(b))
   return (
     <div>
-      <PageHeader eyebrow="Attribution" title="Photo & map credits">
-        Dish photos come from Unsplash (Unsplash License). City photos come from Wikimedia Commons under the licence shown.
-        Maps use OpenStreetMap data and tiles (&copy; OpenStreetMap contributors, ODbL).
+      <PageHeader eyebrow={t('Attribution')} title={t('Credits')}>
+        {t('Dish and ingredient illustrations are drawn for this prototype. City photos come from Wikimedia Commons under the licence shown. Maps use OpenStreetMap data and tiles (© OpenStreetMap contributors, ODbL).')}
       </PageHeader>
       <Card className="overflow-x-auto">
         <table className="w-full text-sm">

@@ -1,5 +1,5 @@
 import {
-  ArrowLeft, ArrowRight, Baby, Check, Leaf, LocateFixed, Minus, Plus, Printer, Recycle, Salad, Star, Type, Users,
+  ArrowLeft, ArrowRight, Baby, Check, Coffee, Cookie, Sandwich, Leaf, LocateFixed, Minus, Plus, Printer, Recycle, Salad, Star, Type, Users,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -9,16 +9,17 @@ import { Button, ErrorBox, Spinner, Toggle } from '../../components/ui'
 import { api } from '../../lib/api'
 import { useApp } from '../../lib/app'
 import { ALLERGEN_LABELS, CUISINE_LABELS, DIET_LABELS, label, money, money0 } from '../../lib/format'
+import { t } from '../../lib/i18n'
 
 const STEPS = [
   { key: 'table', kicker: 'Your household', title: 'Who are you cooking for?', sub: 'We size every recipe and every pack to your table.', side: 'Household', required: true },
-  { key: 'budget', kicker: 'Your budget', title: 'What do you want to spend on dinners each week?', sub: "Staples you already have aren't counted.", side: 'Budget', required: true },
+  { key: 'budget', kicker: 'Your budget', title: 'What do you want to spend on groceries each week?', sub: "For every meal you ask us to plan. Staples you already have aren't counted.", side: 'Budget', required: true },
   { key: 'value', kicker: 'Your style', title: 'When it comes to price, which sounds like you?', sub: 'This decides how hard we chase the lowest price.', side: 'Shopping style' },
   { key: 'allergies', kicker: 'Safety first', title: 'Does anyone at home have a food allergy?', sub: "We never plan a meal with these. We only trust product data a person has checked.", side: 'Allergies', required: true },
   { key: 'diets', kicker: 'Your table', title: 'Any way of eating we should follow?', sub: 'Pick any that apply, or skip if you eat everything.', side: 'Diets' },
   { key: 'taste', kicker: 'Your tastes', title: 'What does your family love to eat?', sub: 'Pick favourites, and tell us anything to leave out.', side: 'Tastes', required: true },
   { key: 'kitchen', kicker: 'Your evenings', title: 'How much time do you have on a weeknight?', sub: 'Your longest cook time, and how comfortable you are in the kitchen.', side: 'Kitchen' },
-  { key: 'rhythm', kicker: 'Your week', title: 'How many dinners should we plan?', sub: "And what's already in the cupboard, so you don't buy it twice.", side: 'Week & pantry' },
+  { key: 'rhythm', kicker: 'Your week', title: 'Which meals should we plan?', sub: "Dinners, plus breakfasts, lunches and snacks if you like, and what's already in the cupboard.", side: 'Week & pantry' },
   { key: 'store', kicker: 'Your store', title: 'Where do you usually shop?', sub: 'Deals, markdowns and stock all come from this store.', side: 'Store', required: true },
   { key: 'priorities', kicker: 'Last one', title: 'What matters most to you?', sub: 'When two dinners are equally good, these break the tie.', side: 'Priorities' },
 ]
@@ -32,6 +33,9 @@ const TIERS = [
 ]
 
 const eaters = (h) => Math.max(1, h.adults + 0.6 * h.kids)
+// dinner-equivalents per week: breakfasts and snacks cost less than a dinner, lunches a bit less
+const mealUnits = (h) => Math.max(1, h.dinners_per_week + (h.plan_breakfast ? 7 * 0.3 : 0)
+  + (h.plan_lunch && !h.lunch_leftovers ? 5 * 0.55 : 0) + (h.plan_snacks ? 7 * 0.15 : 0))
 
 function Counter({ value, onChange, min = 0, max = 8, label: l, hint }) {
   return (
@@ -55,7 +59,7 @@ function Pick({ options, selected, onToggle, labels = {}, tone = 'primary' }) {
         return (
           <button key={o} onClick={() => onToggle(o)} aria-pressed={on}
             className={`inline-flex items-center gap-1.5 rounded-lg border px-4 py-2.5 font-medium transition ${on ? onCls : 'border-line-strong hover:border-ink'}`}>
-            {on && <Check className="size-4" />}{labels[o] || label(o)}
+            {on && <Check className="size-4" />}{t(labels[o] || label(o))}
           </button>
         )
       })}
@@ -72,10 +76,10 @@ function Options({ options, value, onChange }) {
           <button key={o.id} onClick={() => onChange(o.id)} aria-pressed={on}
             className={`rounded-xl border p-5 text-left transition ${on ? 'border-primary bg-primary-soft/70 ring-1 ring-primary' : 'border-line-strong hover:border-ink'}`}>
             <div className="flex items-start justify-between gap-2">
-              <span className="font-serif text-lg font-semibold">{o.label}</span>
+              <span className="font-serif text-lg font-semibold">{t(o.label)}</span>
               <span className={`mt-1 grid size-5 shrink-0 place-items-center rounded-full border ${on ? 'border-primary bg-primary text-surface' : 'border-line-strong'}`}>{on && <Check className="size-3" />}</span>
             </div>
-            {o.d && <div className="mt-1.5 text-sm text-muted leading-relaxed">{o.d}</div>}
+            {o.d && <div className="mt-1.5 text-sm text-muted leading-relaxed">{t(o.d)}</div>}
           </button>
         )
       })}
@@ -114,13 +118,14 @@ export default function Setup() {
 
   const S = STEPS[step]
   const canNext = step !== 8 || !!h.store_id
-  const perPlate = h.budget_weekly / Math.max(1, h.dinners_per_week) / eaters(h)
-  const tierIdx = TIERS.reduce((best, t, i) => (Math.abs(t.perPlate - perPlate) < Math.abs(TIERS[best].perPlate - perPlate) ? i : best), 0)
+  const perPlate = h.budget_weekly / mealUnits(h) / eaters(h)
+  const tierIdx = TIERS.reduce((best, tier, i) => (Math.abs(tier.perPlate - perPlate) < Math.abs(TIERS[best].perPlate - perPlate) ? i : best), 0)
 
   const payload = () => ({
     adults: h.adults, kids: h.kids, budget_weekly: Math.round(h.budget_weekly), budget_flex_pct: h.budget_flex_pct,
     price_sensitivity: h.price_sensitivity, allergens: h.allergens, diets: h.diets, cuisines: h.cuisines, dislikes: h.dislikes,
     max_cook_min: h.max_cook_min, skill: h.skill, dinners_per_week: h.dinners_per_week, lunch_leftovers: h.lunch_leftovers,
+    plan_breakfast: h.plan_breakfast, plan_lunch: h.plan_lunch, plan_snacks: h.plan_snacks,
     pantry: h.pantry, store_id: h.store_id, prefer_local: h.prefer_local, prefer_points: h.prefer_points,
     reduce_waste: h.reduce_waste, kid_friendly: h.kid_friendly, healthy: h.healthy, large_text: h.large_text,
     print_friendly: h.print_friendly,
@@ -154,16 +159,16 @@ export default function Setup() {
 
   const summary = (i) => {
     switch (STEPS[i].key) {
-      case 'table': return `${h.adults} adult${h.adults !== 1 ? 's' : ''}${h.kids ? `, ${h.kids} kid${h.kids !== 1 ? 's' : ''}` : ''}`
-      case 'budget': return `${money0(h.budget_weekly)} a week`
-      case 'value': return { save_max: 'Save the most', balanced: 'Balanced', quality: 'Quality first' }[h.price_sensitivity]
-      case 'allergies': return h.allergens.length ? h.allergens.map((a) => ALLERGEN_LABELS[a]).join(', ') : 'None'
-      case 'diets': return h.diets.length ? h.diets.map((d) => DIET_LABELS[d]).join(', ') : 'Everything'
-      case 'taste': return h.cuisines.length ? h.cuisines.map((c) => CUISINE_LABELS[c]).join(', ') : 'Open to anything'
-      case 'kitchen': return `Up to ${h.max_cook_min} min, ${label(h.skill).toLowerCase()}`
-      case 'rhythm': return `${h.dinners_per_week} dinners${h.pantry.length ? `, ${h.pantry.length} in pantry` : ''}`
-      case 'store': return store ? store.name.replace(' (Demo)', '') : 'Not chosen'
-      case 'priorities': return [h.prefer_local && 'local', h.prefer_points && 'Scene+', h.reduce_waste && 'less waste', h.kid_friendly && 'kids', h.healthy && 'healthier'].filter(Boolean).join(', ') || 'Balanced'
+      case 'table': return t(h.adults !== 1 ? '{n} adults' : '{n} adult', { n: h.adults }) + (h.kids ? ', ' + t(h.kids !== 1 ? '{n} kids' : '{n} kid', { n: h.kids }) : '')
+      case 'budget': return `${money0(h.budget_weekly)} ${t('a week')}`
+      case 'value': return t({ save_max: 'Save the most', balanced: 'Balanced', quality: 'Quality first' }[h.price_sensitivity])
+      case 'allergies': return h.allergens.length ? h.allergens.map((a) => t(ALLERGEN_LABELS[a])).join(', ') : t('None')
+      case 'diets': return h.diets.length ? h.diets.map((d) => t(DIET_LABELS[d])).join(', ') : t('Everything')
+      case 'taste': return h.cuisines.length ? h.cuisines.map((c) => t(CUISINE_LABELS[c])).join(', ') : t('Open to anything')
+      case 'kitchen': return t('Up to {n} min', { n: h.max_cook_min }) + ', ' + t(label(h.skill)).toLowerCase()
+      case 'rhythm': return [t('{n} dinners', { n: h.dinners_per_week }), h.plan_breakfast && t('breakfasts'), h.plan_lunch && t('lunches'), h.plan_snacks && t('snacks')].filter(Boolean).join(', ')
+      case 'store': return store ? store.name.replace(' (Demo)', '') : t('Not chosen')
+      case 'priorities': return [h.prefer_local && t('local'), h.prefer_points && t('Scene+'), h.reduce_waste && t('less waste'), h.kid_friendly && t('kids'), h.healthy && t('healthier')].filter(Boolean).join(', ') || t('Balanced')
       default: return ''
     }
   }
@@ -172,8 +177,8 @@ export default function Setup() {
     <div className="mx-auto max-w-3xl px-4 pb-16 pt-8">
       {/* progress rule */}
       <div className="flex items-center justify-between text-sm text-muted">
-        <span>Question <b className="text-ink num">{step + 1}</b> of {STEPS.length}</span>
-        <span className="font-serif italic">{S.side}</span>
+        <span>{t("Question")} <b className="text-ink num">{step + 1}</b> {t('of')} {STEPS.length}</span>
+        <span className="font-serif italic">{t(S.side)}</span>
       </div>
       <div className="mt-2 grid grid-cols-10 gap-1" aria-hidden>
         {STEPS.map((_, i) => (
@@ -182,15 +187,15 @@ export default function Setup() {
       </div>
 
       <section key={step} className="anim-step mt-10">
-        <div className="kicker">{S.kicker}</div>
-        <h1 className="display mt-3 text-3xl sm:text-[2.7rem]">{S.title}</h1>
-        <p className="mt-3 text-lg text-muted">{S.sub}</p>
+        <div className="kicker">{t(S.kicker)}</div>
+        <h1 className="display mt-3 text-3xl sm:text-[2.7rem]">{t(S.title)}</h1>
+        <p className="mt-3 text-lg text-muted">{t(S.sub)}</p>
 
         <div className="mt-8">
           {S.key === 'table' && (
             <div className="card-flat px-6">
-              <Counter label="Adults & teens" hint="13 and up" value={h.adults} min={1} onChange={(v) => set({ adults: v })} />
-              <Counter label="Kids" hint="Under 13, smaller portions" value={h.kids} onChange={(v) => set({ kids: v, kid_friendly: v > 0 ? true : h.kid_friendly })} />
+              <Counter label={t("Adults & teens")} hint={t("13 and up")} value={h.adults} min={1} onChange={(v) => set({ adults: v })} />
+              <Counter label={t("Kids")} hint={t("Under 13, smaller portions")} value={h.kids} onChange={(v) => set({ kids: v, kid_friendly: v > 0 ? true : h.kid_friendly })} />
             </div>
           )}
 
@@ -198,29 +203,29 @@ export default function Setup() {
             <div className="card-flat p-6 sm:p-8">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <div className="font-serif text-6xl font-semibold num leading-none">{money0(h.budget_weekly)}<span className="ml-2 text-2xl text-muted font-normal">a week</span></div>
-                  <div className="mt-2 text-muted">About {money(perPlate)} a plate · <span className="font-semibold text-ink">{TIERS[tierIdx].label}</span></div>
+                  <div className="font-serif text-6xl font-semibold num leading-none">{money0(h.budget_weekly)}<span className="ml-2 text-2xl text-muted font-normal">{t("a week")}</span></div>
+                  <div className="mt-2 text-muted">About {money(perPlate)} a plate · <span className="font-semibold text-ink">{t(TIERS[tierIdx].label)}</span></div>
                 </div>
               </div>
               <input type="range" min={30} max={400} step={5} value={h.budget_weekly} onChange={(e) => set({ budget_weekly: +e.target.value })}
-                aria-label="Weekly budget" className="mt-8 w-full accent-[var(--primary)]" />
-              <div className="relative mt-2 h-6 text-sm" aria-label="Budget levels">
-                {TIERS.map((t, i) => {
-                  const dollars = Math.min(400, Math.max(30, Math.round(t.perPlate * eaters(h) * h.dinners_per_week / 5) * 5))
+                aria-label={t("Weekly budget")} className="mt-8 w-full accent-[var(--primary)]" />
+              <div className="relative mt-2 h-6 text-sm" aria-label={t("Budget levels")}>
+                {TIERS.map((tier, i) => {
+                  const dollars = Math.min(400, Math.max(30, Math.round(tier.perPlate * eaters(h) * mealUnits(h) / 5) * 5))
                   const pos = ((dollars - 30) / 370) * 100
                   const shift = pos < 6 ? '' : pos > 94 ? '-translate-x-full' : '-translate-x-1/2'
                   return (
-                    <button key={t.id} onClick={() => set({ budget_weekly: dollars })} style={{ left: `${pos}%` }}
+                    <button key={tier.id} onClick={() => set({ budget_weekly: dollars })} style={{ left: `${pos}%` }}
                       className={`link-underline absolute whitespace-nowrap ${shift} ${i === tierIdx ? 'font-semibold text-primary' : 'text-muted hover:text-ink'}`}
-                      aria-current={i === tierIdx ? 'true' : undefined} title={`${t.label}: about $${dollars} a week`}>
-                      {t.label}
+                      aria-current={i === tierIdx ? 'true' : undefined} title={`${t(tier.label)}: $${dollars}`}>
+                      {t(tier.label)}
                     </button>
                   )
                 })}
               </div>
-              <p className="mt-6 border-l-2 border-accent pl-4 font-serif italic text-lg">{TIERS[tierIdx].blurb}</p>
+              <p className="mt-6 border-l-2 border-accent pl-4 font-serif italic text-lg">{t(TIERS[tierIdx].blurb)}</p>
               <div className="mt-8 rule pt-6">
-                <div className="font-semibold mb-3">How firm is that number?</div>
+                <div className="font-semibold mb-3">{t("How firm is that number?")}</div>
                 <Options value={String(h.budget_flex_pct)} onChange={(v) => set({ budget_flex_pct: +v })} options={[
                   { id: '0', label: 'Firm', d: 'Never go over.' }, { id: '5', label: 'A little give', d: 'Up to 5% over for a great deal.' },
                   { id: '10', label: 'Flexible', d: 'Up to 10% over.' }]} />
@@ -242,10 +247,7 @@ export default function Setup() {
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-4 py-2.5 font-medium ${!h.allergens.length ? 'border-primary bg-primary-soft text-primary' : 'border-line-strong'}`}>
                 {!h.allergens.length && <Check className="size-4" />}No allergies at home
               </button>
-              <p className="border-l-2 border-primary pl-4 text-sm text-muted leading-relaxed">
-                Allergen tags come from product data checked by a person on the nutrition team. Products still waiting
-                for review are left out of your plan entirely. Always read the label too.
-              </p>
+              <p className="border-l-2 border-primary pl-4 text-sm text-muted leading-relaxed">{t("Allergen tags come from product data checked by a person on the nutrition team. Products still waiting for review are left out of your plan entirely. Always read the label too.")}</p>
             </div>
           )}
 
@@ -255,9 +257,9 @@ export default function Setup() {
             <div className="space-y-8">
               <Pick options={meta.cuisines} selected={h.cuisines} labels={CUISINE_LABELS} onToggle={(v) => toggleIn('cuisines', v)} />
               <label className="block max-w-xl">
-                <span className="font-semibold">Anything to leave out?</span>
-                <span className="block text-sm text-muted">Separate with commas, e.g. mushroom, cilantro</span>
-                <input value={h.dislikes} onChange={(e) => set({ dislikes: e.target.value })} className="mt-2 h-12 w-full rounded-lg border border-line-strong bg-surface px-4 focus:border-primary outline-none" placeholder="mushroom, olives" />
+                <span className="font-semibold">{t("Anything to leave out?")}</span>
+                <span className="block text-sm text-muted">{t("Separate with commas, e.g. mushroom, cilantro")}</span>
+                <input value={h.dislikes} onChange={(e) => set({ dislikes: e.target.value })} className="mt-2 h-12 w-full rounded-lg border border-line-strong bg-surface px-4 focus:border-primary outline-none" placeholder={t("mushroom, olives")} />
               </label>
             </div>
           )}
@@ -287,10 +289,19 @@ export default function Setup() {
                     className={`size-16 rounded-lg border font-serif text-3xl font-semibold transition ${h.dinners_per_week === n ? 'border-primary bg-primary-soft text-primary ring-1 ring-primary' : 'border-line-strong hover:border-ink'}`}>{n}</button>
                 ))}
               </div>
-              <Toggle checked={h.lunch_leftovers} onChange={(v) => set({ lunch_leftovers: v })} label="Cook extra for tomorrow's lunch" hint="Portions grow by half." />
               <div>
-                <div className="font-serif text-xl font-semibold">Already in the cupboard?</div>
-                <div className="text-sm text-muted mb-3">We won't put these on your list.</div>
+                <div className="font-serif text-xl font-semibold">{t('Plan more than dinner?')}</div>
+                <div className="mb-3 text-sm text-muted">{t('Each comes out of the same weekly budget.')}</div>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <Toggle icon={Coffee} checked={h.plan_breakfast} onChange={(v) => set({ plan_breakfast: v })} label={t('Breakfasts')} hint={t('Every day, two rotating ideas.')} />
+                  <Toggle icon={Sandwich} checked={h.plan_lunch} onChange={(v) => set({ plan_lunch: v, lunch_leftovers: v ? false : h.lunch_leftovers })} label={t('Lunches')} hint={t('Weekdays, packable.')} />
+                  <Toggle icon={Cookie} checked={h.plan_snacks} onChange={(v) => set({ plan_snacks: v })} label={t('Snacks')} hint={t('After school and in between.')} />
+                </div>
+              </div>
+              {!h.plan_lunch && <Toggle checked={h.lunch_leftovers} onChange={(v) => set({ lunch_leftovers: v })} label={t("Cook extra dinner for tomorrow's lunch")} hint={t('Portions grow by half.')} />}
+              <div>
+                <div className="font-serif text-xl font-semibold">{t("Already in the cupboard?")}</div>
+                <div className="text-sm text-muted mb-3">{t("We won't put these on your list.")}</div>
                 <Pick options={meta.pantry_staples} selected={h.pantry} onToggle={(v) => toggleIn('pantry', v)} />
               </div>
             </div>
@@ -300,11 +311,11 @@ export default function Setup() {
             <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-2">
                 <select value={h.city_id || ''} onChange={(e) => set({ city_id: +e.target.value, store_id: cities.find((c) => c.id === +e.target.value)?.stores[0]?.id })}
-                  aria-label="City" className="h-11 rounded-lg border border-line-strong bg-surface px-3 font-semibold">
-                  <option value="" disabled>Choose your city…</option>
+                  aria-label={t("City")} className="h-11 rounded-lg border border-line-strong bg-surface px-3 font-semibold">
+                  <option value="" disabled>{t("Choose your city…")}</option>
                   {cities.map((c) => <option key={c.id} value={c.id}>{c.name}, {c.province}</option>)}
                 </select>
-                <Button variant="ghost" onClick={locate} busy={locating}><LocateFixed className="size-4" /> Use my location</Button>
+                <Button variant="ghost" onClick={locate} busy={locating}><LocateFixed className="size-4" /> {t("Use my location")}</Button>
               </div>
               <MapView className="h-72" maxZoom={12} showLabels={!!h.city_id}
                 markers={(h.city_id ? cities.find((c) => c.id === h.city_id)?.stores || [] : allStores).map((s, i) => ({
@@ -324,13 +335,13 @@ export default function Setup() {
 
           {S.key === 'priorities' && (
             <div className="grid gap-3 sm:grid-cols-2">
-              <Toggle icon={Leaf} checked={h.prefer_local} onChange={(v) => set({ prefer_local: v })} label="Buy Atlantic local" hint="Favour PEI, Nova Scotia and New Brunswick growers and makers." />
-              <Toggle icon={Star} checked={h.prefer_points} onChange={(v) => set({ prefer_points: v })} label="Earn Scene+ points" hint="Lean into bonus-point offers." />
-              <Toggle icon={Recycle} checked={h.reduce_waste} onChange={(v) => set({ reduce_waste: v })} label="Waste less food" hint="Reuse ingredients across the week." />
-              <Toggle icon={Baby} checked={h.kid_friendly} onChange={(v) => set({ kid_friendly: v })} label="Kid-approved" hint="Dinners kids will actually eat." />
-              <Toggle icon={Salad} checked={h.healthy} onChange={(v) => set({ healthy: v })} label="Healthier picks" hint="More veg, lean protein, whole grains." />
-              <Toggle icon={Type} checked={h.large_text} onChange={(v) => set({ large_text: v })} label="Larger text" hint="Bigger type across the site." />
-              <Toggle icon={Printer} checked={h.print_friendly} onChange={(v) => set({ print_friendly: v })} label="I'll print my list" hint="We'll lead with the printable version." />
+              <Toggle icon={Leaf} checked={h.prefer_local} onChange={(v) => set({ prefer_local: v })} label={t("Buy Atlantic local")} hint={t("Favour PEI, Nova Scotia and New Brunswick growers and makers.")} />
+              <Toggle icon={Star} checked={h.prefer_points} onChange={(v) => set({ prefer_points: v })} label={t("Earn Scene+ points")} hint={t("Lean into bonus-point offers.")} />
+              <Toggle icon={Recycle} checked={h.reduce_waste} onChange={(v) => set({ reduce_waste: v })} label={t("Waste less food")} hint={t("Reuse ingredients across the week.")} />
+              <Toggle icon={Baby} checked={h.kid_friendly} onChange={(v) => set({ kid_friendly: v })} label={t("Kid-approved")} hint={t("Dinners kids will actually eat.")} />
+              <Toggle icon={Salad} checked={h.healthy} onChange={(v) => set({ healthy: v })} label={t("Healthier picks")} hint={t("More veg, lean protein, whole grains.")} />
+              <Toggle icon={Type} checked={h.large_text} onChange={(v) => set({ large_text: v })} label={t("Larger text")} hint={t("Bigger type across the site.")} />
+              <Toggle icon={Printer} checked={h.print_friendly} onChange={(v) => set({ print_friendly: v })} label={t("I'll print my list")} hint={t("We'll lead with the printable version.")} />
             </div>
           )}
         </div>
@@ -339,26 +350,25 @@ export default function Setup() {
 
       <div className="mt-10 flex items-center justify-between gap-3 border-t border-line pt-6">
         <button disabled={step === 0} onClick={() => go(step - 1)} className="inline-flex items-center gap-2 font-semibold text-muted hover:text-ink disabled:opacity-30">
-          <ArrowLeft className="size-4" /> Back
-        </button>
+          <ArrowLeft className="size-4" /> {t("Back")}</button>
         <Button size="lg" variant={step === STEPS.length - 1 ? 'accent' : 'primary'} onClick={next} busy={busy} disabled={!canNext} className="min-w-44">
-          {step === STEPS.length - 1 ? (busy ? 'Planning your week…' : 'Plan my week') : <>Continue <ArrowRight className="size-4" /></>}
+          {step === STEPS.length - 1 ? (busy ? 'Planning your week…' : 'Plan my week') : <>{t("Continue")} <ArrowRight className="size-4" /></>}
         </Button>
       </div>
 
       {/* receipt-style summary of answers so far */}
       <details className="mt-12 card-flat" open={answered.size > 0}>
         <summary className="flex cursor-pointer items-center justify-between px-5 py-4">
-          <span className="font-serif text-lg font-semibold">Your table so far</span>
-          <span className="text-sm text-muted">{answered.size} of {STEPS.length} answered</span>
+          <span className="font-serif text-lg font-semibold">{t("Your table so far")}</span>
+          <span className="text-sm text-muted">{t('{n} of {m} answered', { n: answered.size, m: STEPS.length })}</span>
         </summary>
         <dl className="receipt px-5 pb-4">
           {STEPS.map((s, i) => (
             <div key={s.key} className="rule-dashed flex items-baseline justify-between gap-4 py-2 text-sm">
-              <dt className="text-muted">{s.side}{s.required && !answered.has(i) && <span className="text-accent"> *</span>}</dt>
+              <dt className="text-muted">{t(s.side)}{s.required && !answered.has(i) && <span className="text-accent"> *</span>}</dt>
               <dd className="flex items-baseline gap-3 text-right">
                 <span className={answered.has(i) || i === step ? 'text-ink' : 'text-muted'}>{answered.has(i) || i === step ? summary(i) : '·'}</span>
-                <button onClick={() => go(i)} className="text-primary underline-offset-2 hover:underline">{answered.has(i) ? 'Edit' : 'Go'}</button>
+                <button onClick={() => go(i)} className="text-primary underline-offset-2 hover:underline">{answered.has(i) ? t('Edit') : t('Go')}</button>
               </dd>
             </div>
           ))}
@@ -373,13 +383,13 @@ function Reveal({ plan, onShow }) {
   return (
     <div className="mx-auto max-w-6xl px-4 py-14">
       <div className="anim-page text-center">
-        <div className="kicker justify-center">Your week is ready</div>
+        <div className="kicker justify-center">{t("Your week is ready")}</div>
         <h1 className="display mt-4 text-4xl sm:text-6xl">{plan.meals.length} dinners for {money(plan.total_cost)}.</h1>
         <p className="mx-auto mt-4 max-w-2xl text-lg text-muted">
           Planned from this week's deals at {plan.store.name.replace(' (Demo)', '')}. You save {money(plan.savings)}
           {plan.over_budget ? '. It runs a little over your budget, and we\'ll show you where.' : ` and keep ${money(plan.budget - plan.total_cost)} of your budget.`}
         </p>
-        <p className="mt-2 font-serif italic text-accent">We've got you down as {plan.household.personality.name}.</p>
+        <p className="mt-2 font-serif italic text-accent">We've got you down as {t(plan.household.personality.name)}.</p>
       </div>
       <ol className="stagger mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
         {plan.meals.map((m) => (
@@ -392,7 +402,7 @@ function Reveal({ plan, onShow }) {
         ))}
       </ol>
       <div className="mt-12 flex justify-center">
-        <Button size="lg" variant="accent" onClick={onShow}>Open my week <ArrowRight className="size-4" /></Button>
+        <Button size="lg" variant="accent" onClick={onShow}>{t("Open my week")} <ArrowRight className="size-4" /></Button>
       </div>
     </div>
   )

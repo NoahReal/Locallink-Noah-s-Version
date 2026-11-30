@@ -1,4 +1,7 @@
-import { ArrowRight, CalendarDays, Clock, ListChecks, Lock, LockOpen, Pencil, Printer, RefreshCw, Repeat2, ShieldCheck, Star } from 'lucide-react'
+import {
+  ArrowRight, Ban, CalendarDays, Clock, ListChecks, Lock, LockOpen, Pencil, Printer, RefreshCw, Repeat2, ShieldCheck, Star,
+  ThumbsDown, ThumbsUp,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import FoodImg from '../../components/FoodImg'
@@ -6,9 +9,39 @@ import Hub from '../../components/Hub'
 import { BrandChip, Button, Card, Chip, DealChip, Empty, ErrorBox, OriginChip, Reason, Spinner } from '../../components/ui'
 import { api } from '../../lib/api'
 import { useApp, useLoad } from '../../lib/app'
-import { ALLERGEN_LABELS, CUISINE_LABELS, label, money, weekDates } from '../../lib/format'
+import { ALLERGEN_LABELS, CUISINE_LABELS, DAY_SHORT, label, money, weekDates } from '../../lib/format'
+import { t } from '../../lib/i18n'
 
 const WORDS = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven']
+export const SLOT_NAMES = { dinner: 'Dinners', breakfast: 'Breakfasts', lunch: 'Lunches', snack: 'Snacks' }
+
+/** Thumbs up / down / never again on a recipe. */
+export function Feedback({ recipeId, value, onChange, compact }) {
+  const [v, setV] = useState(value)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => setV(value), [value])
+  const send = async (vote, never = false) => {
+    const next = never ? 'never' : (vote === 1 && v === 'up') || (vote === -1 && v === 'down') ? null : vote === 1 ? 'up' : 'down'
+    setBusy(true)
+    try {
+      const r = await api(`/recipes/${recipeId}/feedback`, { method: 'POST', body: next === null ? { vote: 0 } : { vote: next === 'up' ? 1 : -1, never } })
+      setV(r.feedback); onChange?.(r.feedback)
+    } finally { setBusy(false) }
+  }
+  const btn = 'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm font-semibold transition disabled:opacity-50'
+  return (
+    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('Rate this recipe')}>
+      <button disabled={busy} onClick={() => send(1)} aria-pressed={v === 'up'} title={t('More like this')}
+        className={`${btn} ${v === 'up' ? 'border-ok bg-ok-soft text-ok' : 'border-line-strong hover:border-ink'}`}><ThumbsUp className="size-4" />{!compact && t('More like this')}</button>
+      <button disabled={busy} onClick={() => send(-1)} aria-pressed={v === 'down'} title={t('Less often')}
+        className={`${btn} ${v === 'down' ? 'border-danger bg-danger-soft text-danger' : 'border-line-strong hover:border-ink'}`}><ThumbsDown className="size-4" />{!compact && t('Less often')}</button>
+      {!compact && (
+        <button disabled={busy} onClick={() => send(-1, v !== 'never')} aria-pressed={v === 'never'}
+          className={`${btn} ${v === 'never' ? 'border-danger bg-danger text-white' : 'border-line-strong text-muted hover:border-ink'}`}><Ban className="size-4" />{v === 'never' ? t('Never again (undo)') : t('Never again')}</button>
+      )}
+    </div>
+  )
+}
 
 export default function Plan() {
   const nav = useNavigate()
@@ -18,6 +51,13 @@ export default function Plan() {
   const [busy, setBusy] = useState(null)
   const [err, setErr] = useState(null)
   const [summary, setSummary] = useState(null)
+  const [note, setNote] = useState(null)
+
+  useEffect(() => {
+    const onChanged = () => reload()
+    window.addEventListener('plan-changed', onChanged)
+    return () => window.removeEventListener('plan-changed', onChanged)
+  }, [reload])
 
   useEffect(() => {
     if (!plan) return
@@ -30,16 +70,16 @@ export default function Plan() {
     try { const d = await fn(); if (d?.meals) setData(d) } catch (e) { setErr(e) } finally { setBusy(null) }
   }
 
-  if (loading) return <Spinner label="Setting the table…" />
+  if (loading && !plan) return <Spinner label={t('Setting the table…')} />
   if (error) return <ErrorBox error={error} onRetry={reload} />
   if (!plan) {
     return (
       <Card className="mx-auto max-w-xl">
-        <Empty icon={CalendarDays} title="No plan yet this week">
-          Answer ten short questions and we'll plan your week from this week's deals.
+        <Empty icon={CalendarDays} title={t('No plan yet this week')}>
+          {t("Answer ten short questions and we'll plan your week from this week's deals.")}
           <div className="mt-5 flex justify-center gap-2">
-            <Button variant="accent" onClick={() => nav('/setup')}>Start</Button>
-            <Button variant="ghost" busy={busy === 'gen'} onClick={() => act('gen', () => api('/plans/generate', { method: 'POST', body: {} }))}>Use my saved answers</Button>
+            <Button variant="accent" onClick={() => nav('/setup')}>{t('Start')}</Button>
+            <Button variant="ghost" busy={busy === 'gen'} onClick={() => act('gen', () => api('/plans/generate', { method: 'POST', body: {} }))}>{t('Use my saved answers')}</Button>
           </div>
         </Empty>
       </Card>
@@ -50,46 +90,55 @@ export default function Plan() {
   const meal = plan.meals.find((m) => m.day === day) || plan.meals[0]
   const pct = Math.min(100, (plan.total_cost / plan.budget) * 100)
   const left = plan.budget - plan.total_cost
+  const extraSlots = ['breakfast', 'lunch', 'snack'].filter((s) => plan.extras.some((e) => e.slot === s))
+  const store = plan.store.name.replace(' (Demo)', '')
 
   return (
     <div>
       <Hub />
       {me?.guest && (
         <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm">
-          <span>You're looking around as a guest: <b>a Halifax family of four with a peanut allergy</b>.</span>
-          <Link to="/setup" className="font-semibold text-primary underline underline-offset-4">Make it yours in 10 questions</Link>
+          <span>{t("You're looking around as a guest:")} <b>{t('a Halifax family of four with a peanut allergy')}</b>.</span>
+          <Link to="/setup" className="font-semibold text-primary underline underline-offset-4">{t('Make it yours in 10 questions')}</Link>
         </div>
       )}
-      {/* masthead */}
       <header className="flex flex-wrap items-end justify-between gap-6 border-b border-line pb-6">
         <div>
-          <div className="kicker">Week of {dates[0]} · {plan.store.name.replace(' (Demo)', '')}</div>
-          <h1 className="display mt-3 text-4xl sm:text-5xl">{WORDS[plan.meals.length] || plan.meals.length} dinners, {money(plan.total_cost)}.</h1>
+          <div className="kicker">{t('Week of {date}', { date: dates[0] })} · {store}</div>
+          <h1 className="display mt-3 text-4xl sm:text-5xl">
+            {extraSlots.length
+              ? t('Your week, {cost}.', { cost: money(plan.total_cost) })
+              : t('{n} dinners, {cost}.', { n: t(WORDS[plan.meals.length] || String(plan.meals.length)), cost: money(plan.total_cost) })}
+          </h1>
           <p className="mt-3 text-lg text-muted">
-            You save <b className="text-ok">{money(plan.savings)}</b> on this week's deals
-            {plan.over_budget ? <> and run <b className="text-danger">{money(-left)}</b> over budget.</> : <> with <b className="text-ink">{money(left)}</b> of your budget to spare.</>}
+            {t('You save')} <b className="text-ok">{money(plan.savings)}</b> {t("on this week's deals")}
+            {plan.over_budget
+              ? <> {t('and run')} <b className="text-danger">{money(-left)}</b> {t('over budget.')}</>
+              : <> {t('with')} <b className="text-ink">{money(left)}</b> {t('of your budget to spare.')}</>}
           </p>
         </div>
         <div className="flex flex-wrap gap-2 no-print">
-          <Link to="/list" className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 font-semibold text-surface hover:bg-primary-strong"><ListChecks className="size-4" />Shopping list</Link>
-          <Button variant="ghost" busy={busy === 'regen'} onClick={() => act('regen', () => api('/plans/generate', { method: 'POST', body: { keep_locked: true } }))}><RefreshCw className="size-4" />Re-plan</Button>
-          <Button variant="ghost" onClick={() => window.print()}><Printer className="size-4" />Print</Button>
+          <Link to="/list" className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 font-semibold text-surface hover:bg-primary-strong"><ListChecks className="size-4" />{t('Shopping list')}</Link>
+          <Button variant="ghost" busy={busy === 'regen'} onClick={() => act('regen', () => api('/plans/generate', { method: 'POST', body: { keep_locked: true } }))}><RefreshCw className="size-4" />{t('Re-plan')}</Button>
+          <Button variant="ghost" onClick={() => window.print()}><Printer className="size-4" />{t('Print')}</Button>
         </div>
       </header>
       <ErrorBox error={err} />
 
-      {/* menu board */}
-      <ol role="tablist" aria-label="Dinners this week" className="stagger mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 no-print">
+      {/* dinners: menu board */}
+      <h2 className="mt-8 font-serif text-2xl font-semibold">{t('Dinners')}</h2>
+      <ol role="tablist" aria-label={t('Dinners this week')} className="stagger mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 no-print">
         {plan.meals.map((m) => {
           const on = m.day === meal.day
           return (
-            <li key={m.day}>
+            <li key={m.day} role="presentation">
               <button role="tab" aria-selected={on} onClick={() => setDay(m.day)} className={`group block w-full text-left rounded-xl p-2 -m-2 transition ${on ? 'bg-surface ring-1 ring-line-strong shadow-sm' : 'hover:bg-surface/60'}`}>
-                <FoodImg k={m.recipe.key} protein={m.recipe.protein} alt="" className="zoom-img aspect-[4/3]" rounded="rounded-lg">
+                <FoodImg k={m.recipe.key} alt="" className="zoom-img aspect-[4/3] border-2 border-ink/80" rounded="rounded-lg">
                   {m.locked && <span className="absolute right-2 top-2 grid size-7 place-items-center rounded-md bg-surface/90 text-primary"><Lock className="size-3.5" /></span>}
+                  {m.feedback === 'up' && <span className="absolute left-2 top-2 grid size-7 place-items-center rounded-md bg-surface/90 text-ok"><ThumbsUp className="size-3.5" /></span>}
                 </FoodImg>
                 <div className="mt-2.5 flex items-baseline justify-between gap-2">
-                  <span className={`font-serif italic ${on ? 'text-accent' : 'text-muted'}`}>{m.day_name} {dates[m.day].split(' ')[1]}</span>
+                  <span className={`font-serif italic ${on ? 'text-accent' : 'text-muted'}`}>{t(m.day_name)} {dates[m.day].split(' ')[1]}</span>
                   <span className="text-sm text-muted num">{money(m.cost)}</span>
                 </div>
                 <div className={`font-serif font-semibold leading-snug ${on ? '' : 'text-ink/85'}`}>{m.recipe.title}</div>
@@ -101,110 +150,156 @@ export default function Plan() {
       </ol>
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_340px]">
-        {/* dinner detail */}
-        <article key={meal.day} className="anim-step min-w-0">
-          <div className="grid gap-6 md:grid-cols-[1.1fr_1fr] md:items-start">
-            <FoodImg k={meal.recipe.key} protein={meal.recipe.protein} alt={meal.recipe.title} className="aspect-[4/3]" rounded="rounded-xl" />
-            <div>
-              <div className="kicker">{meal.day_name}, {dates[meal.day]}</div>
-              <h2 className="display mt-2 text-3xl">{meal.recipe.title}</h2>
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                <Chip>{CUISINE_LABELS[meal.recipe.cuisine] || label(meal.recipe.cuisine)}</Chip>
-                <Chip><Clock className="size-3" />{meal.recipe.cook_min} min</Chip>
-                <Chip>{money(meal.cost)}</Chip>
-                {[...new Set(meal.ingredients.map((i) => i.deal_type).filter(Boolean))].map((t) => <DealChip key={t} type={t} />)}
-              </div>
-              <div className="mt-5 border-l-2 border-accent pl-4">
-                <div className="font-serif italic text-accent">Why this dinner</div>
-                <ul className="mt-2 space-y-1.5">{meal.reasons.map((r, i) => <Reason key={i} r={r} compact />)}</ul>
-              </div>
-              <div className="mt-5 flex flex-wrap gap-2 no-print">
-                <Button size="sm" variant={meal.locked ? 'soft' : 'ghost'} busy={busy === 'lock'}
-                  onClick={() => act('lock', () => api(`/plans/${plan.id}/meals/${meal.day}`, { method: 'PATCH', body: { locked: !meal.locked } }))}>
-                  {meal.locked ? <><Lock className="size-4" />Kept</> : <><LockOpen className="size-4" />Keep this one</>}
-                </Button>
-                <Button size="sm" variant="ghost" busy={busy === 'swap'} disabled={meal.locked}
-                  onClick={() => act('swap', () => api(`/plans/${plan.id}/meals/${meal.day}/swap`, { method: 'POST' }))}>
-                  <Repeat2 className="size-4" />Something else
-                </Button>
-                <Link to={`/recipe/${meal.recipe.id}`} className="inline-flex h-8 items-center gap-1 px-2 text-sm font-semibold text-primary hover:underline underline-offset-4">Full recipe <ArrowRight className="size-3.5" /></Link>
+        <div className="min-w-0">
+          {/* dinner detail */}
+          <article key={meal.day} className="anim-step">
+            <div className="grid gap-6 md:grid-cols-[1.1fr_1fr] md:items-start">
+              <FoodImg k={meal.recipe.key} alt={meal.recipe.title} className="aspect-[4/3] border-2 border-ink/80" rounded="rounded-xl" />
+              <div>
+                <div className="kicker">{t(meal.day_name)}, {dates[meal.day]}</div>
+                <h2 className="display mt-2 text-3xl">{meal.recipe.title}</h2>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  <Chip>{t(CUISINE_LABELS[meal.recipe.cuisine] || label(meal.recipe.cuisine))}</Chip>
+                  <Chip><Clock className="size-3" />{meal.recipe.cook_min} min</Chip>
+                  <Chip>{money(meal.cost)}</Chip>
+                  {[...new Set(meal.ingredients.map((i) => i.deal_type).filter(Boolean))].map((x) => <DealChip key={x} type={x} />)}
+                </div>
+                <div className="mt-5 border-l-2 border-accent pl-4">
+                  <div className="font-serif italic text-accent">{t('Why this dinner')}</div>
+                  <ul className="mt-2 space-y-1.5">{meal.reasons.map((r, i) => <Reason key={i} r={r} compact />)}</ul>
+                </div>
+                <div className="mt-5 flex flex-wrap gap-2 no-print">
+                  <Button size="sm" variant={meal.locked ? 'soft' : 'ghost'} busy={busy === 'lock'}
+                    onClick={() => act('lock', () => api(`/plans/${plan.id}/meals/${meal.day}`, { method: 'PATCH', body: { locked: !meal.locked } }))}>
+                    {meal.locked ? <><Lock className="size-4" />{t('Kept')}</> : <><LockOpen className="size-4" />{t('Keep this one')}</>}
+                  </Button>
+                  <Button size="sm" variant="ghost" busy={busy === 'swap'} disabled={meal.locked}
+                    onClick={() => act('swap', () => api(`/plans/${plan.id}/meals/${meal.day}/swap`, { method: 'POST' }))}>
+                    <Repeat2 className="size-4" />{t('Something else')}
+                  </Button>
+                  <Link to={`/recipe/${meal.recipe.id}`} className="inline-flex h-8 items-center gap-1 px-2 text-sm font-semibold text-primary hover:underline underline-offset-4">{t('Full recipe')} <ArrowRight className="size-3.5" /></Link>
+                </div>
+                <div className="mt-4 no-print">
+                  <Feedback recipeId={meal.recipe.id} value={meal.feedback}
+                    onChange={(f) => {
+                      setData((d) => ({ ...d, meals: d.meals.map((m) => (m.recipe.id === meal.recipe.id ? { ...m, feedback: f } : m)) }))
+                      setNote(f === 'never' ? t("Got it. We won't suggest this again. Tap Something else to replace it now.") : f ? t('Thanks. Future plans will take this into account.') : null)
+                    }} />
+                  {note && <p className="mt-2 text-sm text-muted" role="status">{note}</p>}
+                </div>
               </div>
             </div>
-          </div>
 
-          <div className="mt-10 grid gap-10 md:grid-cols-2">
-            <section>
-              <h3 className="font-serif text-xl font-semibold">Ingredients</h3>
-              <p className="text-sm text-muted">For {plan.household.adults + plan.household.kids}, plus salt, pepper and oil</p>
-              <ul className="mt-3">
-                {meal.ingredients.map((i) => (
-                  <li key={i.product_id} className="rule-dashed flex items-center gap-3 py-2.5">
-                    <FoodImg kind="products" k={i.key} category={i.category} group={i.swap_group || i.group} className="size-10 shrink-0" rounded="rounded-md" />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[0.95rem] font-medium leading-snug">{i.name}</div>
-                      <div className="text-xs text-muted">{i.in_pantry ? 'From your pantry' : i.swapped_from ? `Safe swap for ${i.swapped_from}` : i.pack_label}</div>
+            <div className="mt-10 grid gap-10 md:grid-cols-2">
+              <section>
+                <h3 className="font-serif text-xl font-semibold">{t('Ingredients')}</h3>
+                <p className="text-sm text-muted">{t('For {n}, plus salt, pepper and oil', { n: plan.household.adults + plan.household.kids })}</p>
+                <ul className="mt-3">
+                  {meal.ingredients.map((i) => (
+                    <li key={i.product_id} className="rule-dashed flex items-center gap-3 py-2.5">
+                      <FoodImg kind="products" k={i.key} category={i.category} group={i.group} className="size-10 shrink-0" rounded="rounded-md" />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[0.95rem] font-medium leading-snug">{i.name}</div>
+                        <div className="text-xs text-muted">{i.in_pantry ? t('From your pantry') : i.swapped_from ? t('Safe swap for {name}', { name: i.swapped_from }) : i.pack_label}</div>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-0.5">
+                        {i.price != null && <span className="text-sm font-semibold num">{money(i.price)}</span>}
+                        {i.deal_type ? <DealChip type={i.deal_type} /> : i.brand ? <BrandChip brand={i.brand} /> : <OriginChip origin={i.origin} />}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+              <section>
+                <h3 className="font-serif text-xl font-semibold">{t('Method')}</h3>
+                <ol className="mt-3 space-y-4">
+                  {meal.recipe.steps.map((s, i) => (
+                    <li key={i} className="flex gap-4"><span className="font-serif text-2xl font-semibold leading-none text-accent num">{i + 1}</span><span className="leading-relaxed">{s}</span></li>
+                  ))}
+                </ol>
+              </section>
+            </div>
+          </article>
+
+          {/* breakfast / lunch / snacks */}
+          {extraSlots.length > 0 ? extraSlots.map((slot) => (
+            <section key={slot} className="mt-14">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
+                <h2 className="font-serif text-2xl font-semibold">{t(SLOT_NAMES[slot])}</h2>
+                <span className="text-sm text-muted num">{money(plan.spend[slot] || 0)} {t('of')} {money(plan.budgets[slot] || 0)} {t('set aside')}</span>
+              </div>
+              <div className="stagger mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {plan.extras.filter((e) => e.slot === slot).map((e) => (
+                  <Card key={e.id} className="overflow-hidden">
+                    <Link to={`/recipe/${e.recipe.id}`} className="block"><FoodImg k={e.recipe.key} alt={e.recipe.title} className="aspect-[16/10] border-b-2 border-ink/80" rounded="" /></Link>
+                    <div className="p-4">
+                      <div className="flex flex-wrap gap-1">
+                        {DAY_SHORT.map((d, i) => (
+                          <span key={d} className={`rounded px-1.5 py-0.5 text-[0.7rem] font-semibold ${e.covers.includes(i) ? 'bg-primary text-surface' : 'bg-surface-2 text-muted'}`}>{t(d)}</span>
+                        ))}
+                      </div>
+                      <Link to={`/recipe/${e.recipe.id}`} className="mt-2 block font-serif text-lg font-semibold leading-snug hover:underline underline-offset-4">{e.recipe.title}</Link>
+                      <div className="mt-1 text-sm text-muted num">{money(e.cost)} {t('for the week')} · {e.recipe.cook_min} min</div>
+                      <ul className="mt-3 space-y-1">{e.reasons.slice(1, 3).map((r, i) => <Reason key={i} r={r} compact />)}</ul>
+                      <div className="mt-3 no-print"><Feedback compact recipeId={e.recipe.id} value={e.feedback} /></div>
                     </div>
-                    <div className="flex shrink-0 flex-col items-end gap-0.5">
-                      {i.price != null && <span className="text-sm font-semibold num">{money(i.price)}</span>}
-                      {i.deal_type ? <DealChip type={i.deal_type} /> : i.brand ? <BrandChip brand={i.brand} /> : <OriginChip origin={i.origin} />}
-                    </div>
-                  </li>
+                  </Card>
                 ))}
-              </ul>
+              </div>
             </section>
-            <section>
-              <h3 className="font-serif text-xl font-semibold">Method</h3>
-              <ol className="mt-3 space-y-4">
-                {meal.recipe.steps.map((s, i) => (
-                  <li key={i} className="flex gap-4"><span className="font-serif text-2xl font-semibold leading-none text-accent num">{i + 1}</span><span className="leading-relaxed">{s}</span></li>
-                ))}
-              </ol>
+          )) : (
+            <section className="mt-14 rounded-xl border border-dashed border-line-strong p-6 no-print">
+              <h2 className="font-serif text-xl font-semibold">{t('Breakfasts, lunches and snacks too?')}</h2>
+              <p className="mt-1 text-muted">{t('Add them in your answers and we plan the whole week inside one budget.')}</p>
+              <Link to="/setup" className="mt-3 inline-flex items-center gap-1 font-semibold text-primary">{t('Update my answers')} <ArrowRight className="size-4" /></Link>
             </section>
-          </div>
-        </article>
+          )}
+        </div>
 
         {/* receipt + note */}
         <aside className="space-y-6 lg:sticky lg:top-24 self-start">
           <div className="card-flat receipt p-5">
             <div className="flex items-baseline justify-between">
-              <span className="font-serif text-lg font-semibold">This week</span>
-              <span className="text-sm text-muted">{plan.household.personality.name}</span>
+              <span className="font-serif text-lg font-semibold">{t('This week')}</span>
+              <span className="text-sm text-muted">{t(plan.household.personality.name)}</span>
             </div>
             <dl className="mt-3 text-sm">
-              {[['Dinners', plan.meals.length], ['Items to buy', plan.list_count], ['Atlantic local items', plan.local_count]].map(([k, v]) => (
-                <div key={k} className="rule-dashed flex justify-between py-2"><dt className="text-muted">{k}</dt><dd className="num">{v}</dd></div>
+              {Object.entries(plan.spend).map(([slot, v]) => (
+                <div key={slot} className="rule-dashed flex justify-between py-2"><dt className="text-muted">{t(SLOT_NAMES[slot])}</dt><dd className="num">{money(v)}</dd></div>
               ))}
-              <div className="rule-dashed flex justify-between py-2"><dt className="text-muted">Regular price</dt><dd className="num line-through text-muted">{money(plan.regular_cost)}</dd></div>
-              <div className="rule-dashed flex justify-between py-2"><dt className="text-muted">Deals saved</dt><dd className="num text-ok">-{money(plan.savings)}</dd></div>
-              <div className="flex justify-between border-t-2 border-ink pt-2.5 text-base font-semibold"><dt>Total</dt><dd className="num">{money(plan.total_cost)}</dd></div>
-              <div className="flex justify-between py-1 text-muted"><dt className="flex items-center gap-1"><Star className="size-3.5 text-gold" />Scene+ points (est.)</dt><dd className="num">{plan.est_points.toLocaleString()}</dd></div>
+              <div className="rule-dashed flex justify-between py-2"><dt className="text-muted">{t('Items to buy')}</dt><dd className="num">{plan.list_count}</dd></div>
+              <div className="rule-dashed flex justify-between py-2"><dt className="text-muted">{t('Regular price')}</dt><dd className="num line-through text-muted">{money(plan.regular_cost)}</dd></div>
+              <div className="rule-dashed flex justify-between py-2"><dt className="text-muted">{t('Deals saved')}</dt><dd className="num text-ok">-{money(plan.savings)}</dd></div>
+              <div className="flex justify-between border-t-2 border-ink pt-2.5 text-base font-semibold"><dt>{t('Total')}</dt><dd className="num">{money(plan.total_cost)}</dd></div>
+              <div className="flex justify-between py-1 text-muted"><dt className="flex items-center gap-1"><Star className="size-3.5 text-gold" />{t('Scene+ points (est.)')}</dt><dd className="num">{plan.est_points.toLocaleString()}</dd></div>
             </dl>
+            <p className="mt-1 text-xs text-muted">{t('Meal costs count only what each recipe uses; the total is whole packs from the store.')}</p>
             <div className="mt-4">
-              <div className="flex justify-between text-xs text-muted"><span>Budget used</span><span className="num">{money(plan.total_cost)} / {money(plan.budget)}</span></div>
+              <div className="flex justify-between text-xs text-muted"><span>{t('Budget used')}</span><span className="num">{money(plan.total_cost)} / {money(plan.budget)}</span></div>
               <div className="mt-1.5 h-1.5 rounded-full bg-line overflow-hidden"><div className={`h-full rounded-full transition-[width] duration-700 ease-out ${plan.over_budget ? 'bg-danger' : 'bg-primary'}`} style={{ width: `${pct}%` }} /></div>
             </div>
-            <Link to="/setup" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary no-print"><Pencil className="size-3.5" />Change my answers</Link>
+            <Link to="/setup" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary no-print"><Pencil className="size-3.5" />{t('Change my answers')}</Link>
           </div>
 
           <figure className="border-l-2 border-primary pl-5">
             <div className="flex items-center justify-between">
-              <figcaption className="font-serif italic text-accent">The week at a glance</figcaption>
-              {summary?.source === 'ai' && <Chip className="bg-primary-soft text-primary">Written by AI</Chip>}
+              <figcaption className="font-serif italic text-accent">{t('The week at a glance')}</figcaption>
+              {summary?.source === 'ai' && <Chip className="bg-primary-soft text-primary">{t('Written by AI')}</Chip>}
             </div>
             {summary ? (
               <blockquote className="anim-fade mt-2 space-y-3 font-serif text-[1.05rem] leading-relaxed">
-                {summary.text.split('\n').map((t, i) => <p key={i} className={t.startsWith('Tip:') ? 'font-sans text-sm text-muted not-italic' : ''}>{t}</p>)}
+                {summary.text.split('\n').map((x, i) => <p key={i} className={x.startsWith('Tip:') ? 'font-sans text-sm text-muted not-italic' : ''}>{x}</p>)}
               </blockquote>
-            ) : <p className="mt-2 text-sm text-muted font-serif italic">Writing your note…</p>}
-            {summary?.source === 'ai' && <p className="mt-2 text-xs text-muted">Written from this plan's facts only. Prices and allergy checks come from the planner.</p>}
+            ) : <p className="mt-2 text-sm text-muted font-serif italic">{t('Writing your note…')}</p>}
+            {summary?.source === 'ai' && <p className="mt-2 text-xs text-muted">{t("Written from this plan's facts only. Prices and allergy checks come from the planner.")}</p>}
           </figure>
 
           <div className="flex gap-3 text-sm">
             <ShieldCheck className="size-5 shrink-0 text-ok" />
             <p className="text-muted">
               {plan.household.allergens.length
-                ? <>Every ingredient was checked against <b className="text-ink">{plan.household.allergens.map((a) => ALLERGEN_LABELS[a]).join(', ')}</b> using human-verified product data.</>
-                : 'No allergies on file. You can add them any time in your answers.'}
+                ? <>{t('Every ingredient was checked against')} <b className="text-ink">{plan.household.allergens.map((a) => t(ALLERGEN_LABELS[a])).join(', ')}</b> {t('using human-verified product data.')}</>
+                : t('No allergies on file. You can add them any time in your answers.')}
             </p>
           </div>
         </aside>

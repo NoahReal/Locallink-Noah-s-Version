@@ -6,6 +6,7 @@ import MapView from '../components/MapView'
 import { Button, Card, Chip, ErrorBox, PageHeader, Spinner } from '../components/ui'
 import { api } from '../lib/api'
 import { useApp, useLoad } from '../lib/app'
+import { t } from '../lib/i18n'
 
 export default function Stores() {
   const { me } = useApp()
@@ -35,12 +36,12 @@ export default function Stores() {
 
   return (
     <div>
-      <PageHeader eyebrow="Proof of concept" title="Stores across the Maritimes">
+      <PageHeader eyebrow={t("Proof of concept")} title={t("Stores across the Maritimes")}>
         Halifax first, plus every Maritime metro: {cities.data.length} cities and {stores.data.length} demo stores. Locations are approximate and the stores are fictional.
       </PageHeader>
       <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
         <Card className="p-3 self-start max-h-[640px] overflow-auto">
-          <button onClick={() => setParams({})} className={`w-full rounded-lg px-3 py-2 text-left font-semibold ${!activeCity ? 'bg-primary-soft text-primary' : 'hover:bg-surface-2'}`}>All cities</button>
+          <button onClick={() => setParams({})} className={`w-full rounded-lg px-3 py-2 text-left font-semibold ${!activeCity ? 'bg-primary-soft text-primary' : 'hover:bg-surface-2'}`}>{t("All cities")}</button>
           {cities.data.map((c) => (
             <button key={c.id} onClick={() => setParams({ city: c.id })}
               className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left ${activeCity === c.id ? 'bg-primary-soft text-primary' : 'hover:bg-surface-2'}`}>
@@ -83,8 +84,8 @@ export default function Stores() {
                   </div>
                   {me?.role === 'customer' && (
                     <div className="mt-3">
-                      {mine ? <Chip className="bg-ok-soft text-ok"><Check className="size-3" />Your store</Chip>
-                        : <Button size="sm" variant="ghost" busy={busy} onClick={() => choose(s)}>Make this my store</Button>}
+                      {mine ? <Chip className="bg-ok-soft text-ok"><Check className="size-3" />{t("Your store")}</Chip>
+                        : <Button size="sm" variant="ghost" busy={busy} onClick={() => choose(s)}>{t("Make this my store")}</Button>}
                     </div>
                   )}
                 </Card>

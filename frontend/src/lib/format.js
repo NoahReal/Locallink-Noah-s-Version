@@ -42,6 +42,6 @@ export function weekDates(weekStartIso) {
   const d0 = new Date(weekStartIso + 'T12:00:00')
   return [...Array(7)].map((_, i) => {
     const d = new Date(d0); d.setDate(d0.getDate() + i)
-    return d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })
+    return d.toLocaleDateString(document.documentElement.lang === 'fr' ? 'fr-CA' : 'en-CA', { month: 'short', day: 'numeric' })
   })
 }

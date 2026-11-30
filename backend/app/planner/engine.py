@@ -489,7 +489,7 @@ def build_week(cat: Catalog, prof: Profile, locked: dict[int, int] | None = None
     res.regular_cost = basket_cost(basket, cat, regular=True)
     res.est_points = int(res.total_cost) + sum(
         cat.products[pid].scene_points * math.ceil(pk - 1e-6) for pid, pk in basket.items())
-    res.budget = cap
+    res.budget = prof.budget  # the number the household gave us; flex is only planning headroom
     res.over_budget = res.total_cost > cap + 0.01
     res.budgets = budgets
     return res

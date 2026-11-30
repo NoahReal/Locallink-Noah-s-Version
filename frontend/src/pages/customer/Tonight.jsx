@@ -5,19 +5,18 @@ import { Card, Chip, Empty, ErrorBox, PageHeader, Spinner } from '../../componen
 import { api } from '../../lib/api'
 import { useLoad } from '../../lib/app'
 import { money, timeLeft } from '../../lib/format'
+import { t } from '../../lib/i18n'
 
 export default function Tonight() {
   const { data, loading, error, reload } = useLoad(() => api('/tonight'), [])
-  if (loading) return <Spinner label="Checking today's markdowns…" />
+  if (loading) return <Spinner label={t("Checking today's markdowns…")} />
   if (error) return <ErrorBox error={error} onRetry={reload} />
   return (
     <div>
-      <PageHeader eyebrow={data.store.name.replace(' (Demo)', '')} title="What can I make tonight?">
-        Fresh meat, seafood, produce and bakery items marked down today, matched to quick dinners that fit your household.
-      </PageHeader>
-      <h2 className="font-serif text-lg font-semibold mb-3 flex items-center gap-2"><Zap className="size-5 text-danger" />Enjoy Tonight markdowns</h2>
+      <PageHeader eyebrow={data.store.name.replace(' (Demo)', '')} title={t("What can I make tonight?")}>{t("Fresh meat, seafood, produce and bakery items marked down today, matched to quick dinners that fit your household.")}</PageHeader>
+      <h2 className="font-serif text-lg font-semibold mb-3 flex items-center gap-2"><Zap className="size-5 text-danger" />{t("Enjoy Tonight markdowns")}</h2>
       <div className="stagger flex gap-3 overflow-x-auto pb-2 mb-8">
-        {data.markdowns.length === 0 && <p className="text-muted">No markdowns posted yet today. Check back after 4 pm.</p>}
+        {data.markdowns.length === 0 && <p className="text-muted">{t("No markdowns posted yet today. Check back after 4 pm.")}</p>}
         {data.markdowns.map((m) => (
           <Card key={m.id} className="min-w-[220px] p-3 flex gap-3 items-center">
             <FoodImg kind="products" k={m.product.key} category={m.product.category} group={m.product.swap_group || m.product.group} className="size-14 shrink-0" rounded="rounded-lg" />
@@ -29,8 +28,8 @@ export default function Tonight() {
           </Card>
         ))}
       </div>
-      <h2 className="font-serif text-lg font-semibold mb-3 flex items-center gap-2"><Flame className="size-5 text-accent" />Dinner ideas</h2>
-      {data.ideas.length === 0 ? <Card><Empty icon={Flame} title="Nothing safe to suggest yet">None of today's markdowns fit your allergy and diet settings. That's the filter doing its job.</Empty></Card> : (
+      <h2 className="font-serif text-lg font-semibold mb-3 flex items-center gap-2"><Flame className="size-5 text-accent" />{t("Dinner ideas")}</h2>
+      {data.ideas.length === 0 ? <Card><Empty icon={Flame} title={t("Nothing safe to suggest yet")}>{t("None of today's markdowns fit your allergy and diet settings. That's the filter doing its job.")}</Empty></Card> : (
         <div className="stagger grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {data.ideas.map((i) => (
             <Link key={i.recipe.id} to={`/recipe/${i.recipe.id}`} className="card lift overflow-hidden hover:border-primary">

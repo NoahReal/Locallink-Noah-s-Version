@@ -11,8 +11,8 @@
   --bg: #f6f1e7; --surface: #fffcf6; --surface-2: #efe8da; --line: #e0d6c3; --line-strong: #cbbfa8;
   --text: #1c2620; --muted: #67685c;
   --primary: #1f4d3a; --primary-strong: #163a2b; --primary-soft: #e2ebe2;
-  --accent: #c8432a; --accent-strong: #a93520; --accent-soft: #f8e4dc;
-  --info: #2f5d8a; --gold: #946a0c; --gold-soft: #f5ead0; --danger: #b42318; --danger-soft: #f9e1dc;
+  --accent: #b53a22; --accent-strong: #9a2f1a; --accent-soft: #f8e4dc;
+  --info: #2f5d8a; --gold: #7a5608; --gold-soft: #f5ead0; --danger: #b42318; --danger-soft: #f9e1dc;
   --maple: #a64b19; --maple-soft: #f6e6d7; --ok: #2b6e46; --ok-soft: #e0eee3;
   --map-filter: sepia(.18) saturate(.85);
   --shadow: 0 1px 0 rgb(28 38 32 / .04), 0 6px 20px -8px rgb(28 38 32 / .12);
@@ -112,3 +112,9 @@ button, a { transition-property: color, background-color, border-color, box-shad
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .img-fade { opacity: 1; }
 }
+
+/* Grid children may shrink below their content width (prevents phone overflow). */
+@layer base { .grid > * { min-width: 0; } }
+
+/* White text on the brighter dark-mode accent fails contrast: use near-black instead. */
+:root[data-theme="dark"] .bg-accent.text-white { color: #1c120e; }

@@ -6,6 +6,7 @@ import { BrandChip, Button, Card, Chip, DealChip, Empty, ErrorBox, OriginChip, P
 import { api } from '../../lib/api'
 import { useApp, useLoad } from '../../lib/app'
 import { money, timeLeft } from '../../lib/format'
+import { t } from '../../lib/i18n'
 
 const TYPES = [['all', 'All deals'], ['markdown', 'Enjoy Tonight'], ['flyer', 'Flyer'], ['scene_plus', 'Scene+']]
 const CATS = ['Produce', 'Meat & Seafood', 'Dairy & Eggs', 'Bakery', 'Pantry', 'Frozen']
@@ -32,14 +33,12 @@ export default function Deals() {
     catch (e) { setErr(e) } finally { setBusy(null) }
   }
 
-  if (loading) return <Spinner label="Loading deals…" />
+  if (loading) return <Spinner label={t("Loading deals…")} />
   if (error) return <ErrorBox error={error} onRetry={reload} />
 
   return (
     <div>
-      <PageHeader eyebrow={data.store.name.replace(' (Demo)', '')} title="This week's deals">
-        Flyer prices, Scene+ bonus offers and today's "Enjoy Tonight" markdowns at your store, all in one feed.
-      </PageHeader>
+      <PageHeader eyebrow={data.store.name.replace(' (Demo)', '')} title={t("This week's deals")}>{t("Flyer prices, Scene+ bonus offers and today's \"Enjoy Tonight\" markdowns at your store, all in one feed.")}</PageHeader>
       <div className="flex flex-wrap items-center gap-2 mb-3">
         <div role="tablist" className="inline-flex rounded-lg bg-surface-2 p-1">
           {TYPES.map(([id, l]) => (
@@ -49,7 +48,7 @@ export default function Deals() {
         </div>
         <label className="ml-auto flex h-10 items-center gap-2 rounded-lg border border-line bg-surface px-4">
           <Search className="size-4 text-muted" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter deals" aria-label="Filter deals" className="bg-transparent outline-none w-40" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Filter deals")} aria-label={t("Filter deals")} className="bg-transparent outline-none w-40" />
         </label>
       </div>
       <div className="flex flex-wrap gap-2 mb-6">
@@ -58,10 +57,10 @@ export default function Deals() {
             className={`rounded-lg border px-3 py-1 text-sm font-semibold ${cat === c ? 'border-primary bg-primary-soft text-primary' : 'border-line'}`}>{c}</button>
         ))}
         <button onClick={() => setLocal(!local)} aria-pressed={local}
-          className={`rounded-lg border px-3 py-1 text-sm font-semibold ${local ? 'border-maple bg-maple-soft text-maple' : 'border-line'}`}>Atlantic local only</button>
+          className={`rounded-lg border px-3 py-1 text-sm font-semibold ${local ? 'border-maple bg-maple-soft text-maple' : 'border-line'}`}>{t("Atlantic local only")}</button>
       </div>
       <ErrorBox error={err} />
-      {rows.length === 0 ? <Card><Empty icon={BadgePercent} title="No deals match">Try another filter.</Empty></Card> : (
+      {rows.length === 0 ? <Card><Empty icon={BadgePercent} title={t("No deals match")}>{t("Try another filter.")}</Empty></Card> : (
         <div className="stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {rows.map((d) => (
             <Card key={d.id} className="lift overflow-hidden flex flex-col">
@@ -83,8 +82,8 @@ export default function Deals() {
                 </div>
                 {me?.role === 'customer' && (
                   <div className="mt-auto pt-4">
-                    {d.in_plan ? <Chip className="bg-primary-soft text-primary"><Check className="size-3" />In your plan</Chip> : (
-                      <Button size="sm" variant="soft" className="w-full" busy={busy === d.id} onClick={() => anchor(d)}><Plus className="size-4" />Build a meal around this</Button>
+                    {d.in_plan ? <Chip className="bg-primary-soft text-primary"><Check className="size-3" />{t("In your plan")}</Chip> : (
+                      <Button size="sm" variant="soft" className="w-full" busy={busy === d.id} onClick={() => anchor(d)}><Plus className="size-4" />{t("Build a meal around this")}</Button>
                     )}
                   </div>
                 )}

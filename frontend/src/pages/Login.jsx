@@ -6,6 +6,7 @@ import { Button, Card, ErrorBox } from '../components/ui'
 import { APP_NAME } from '../config'
 import { api } from '../lib/api'
 import { homeFor, useApp, useLoad } from '../lib/app'
+import { t } from '../lib/i18n'
 
 const ROLE_ICON = { customer: User, teammate: HeartHandshake, admin: Store }
 const ROLE_TITLE = { customer: 'Shopper accounts', teammate: 'Store teammate', admin: 'Head office admin' }
@@ -51,12 +52,9 @@ export default function Login() {
     {/* fastest way in: no account, no typing */}
     <section className="mb-10 grid gap-6 rounded-2xl bg-primary p-6 text-surface sm:p-8 lg:grid-cols-[1.3fr_1fr] lg:items-center">
       <div>
-        <div className="font-serif italic opacity-80">No account needed</div>
-        <h1 className="display mt-2 text-3xl sm:text-4xl">See it working in under two minutes.</h1>
-        <p className="mt-2 max-w-xl opacity-85">
-          Continue as a guest to get a ready-made week for a Halifax family of four, or take the guided tour through
-          the shopper, store-team and head-office views.
-        </p>
+        <div className="font-serif italic opacity-80">{t("No account needed")}</div>
+        <h1 className="display mt-2 text-3xl sm:text-4xl">{t("See it working in under two minutes.")}</h1>
+        <p className="mt-2 max-w-xl opacity-85">{t("Continue as a guest to get a ready-made week for a Halifax family of four, or take the guided tour through the shopper, store-team and head-office views.")}</p>
       </div>
       <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
         <button onClick={tour.start} disabled={tour.busy || !!busy}
@@ -73,17 +71,17 @@ export default function Login() {
       <Card className="p-6 sm:p-8">
         <div className="kicker">{mode === 'login' ? 'Welcome back' : 'Create account'}</div>
         <h1 className="display mt-2 text-4xl">{mode === 'login' ? `Sign in to ${APP_NAME}` : 'Start planning your week'}</h1>
-        <p className="mt-1 font-serif italic text-muted">by Sobeys · or use a demo account</p>
+        <p className="mt-1 font-serif italic text-muted">{t("by Sobeys · or use a demo account")}</p>
         <form onSubmit={submit} className="mt-6 space-y-4">
           {mode === 'register' && (
-            <label className="block"><span className="text-sm font-semibold">First name</span>
+            <label className="block"><span className="text-sm font-semibold">{t("First name")}</span>
               <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1 h-12 w-full rounded-xl border border-line bg-surface-2 px-4" />
             </label>
           )}
-          <label className="block"><span className="text-sm font-semibold">Email</span>
+          <label className="block"><span className="text-sm font-semibold">{t("Email")}</span>
             <input required type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1 h-12 w-full rounded-xl border border-line bg-surface-2 px-4" />
           </label>
-          <label className="block"><span className="text-sm font-semibold">Password</span>
+          <label className="block"><span className="text-sm font-semibold">{t("Password")}</span>
             <input required type="password" minLength={mode === 'register' ? 8 : undefined} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="mt-1 h-12 w-full rounded-xl border border-line bg-surface-2 px-4" />
           </label>
           <ErrorBox error={err} />
@@ -95,9 +93,9 @@ export default function Login() {
       </Card>
 
       <div>
-        <div className="kicker">Demo mode</div>
-        <h2 className="display mt-2 text-3xl">One tap into any persona</h2>
-        <p className="text-muted mt-1">Each account is seeded with synthetic data so the pitch flows without typing.</p>
+        <div className="kicker">{t("Demo mode")}</div>
+        <h2 className="display mt-2 text-3xl">{t("One tap into any persona")}</h2>
+        <p className="text-muted mt-1">{t("Each account is seeded with synthetic data so the pitch flows without typing.")}</p>
         <div className="mt-5 space-y-5">
           {groups.map(([role, list]) => list.length > 0 && (
             <div key={role}>
@@ -111,7 +109,7 @@ export default function Login() {
                     <div className="font-bold">{a.label}</div>
                     <div className="text-sm text-muted mt-0.5">{a.note}</div>
                     <div className="text-xs text-muted mt-2 font-mono">{a.email} / {a.password}</div>
-                    {busy === a.email && <div className="text-xs text-primary mt-1">Signing in…</div>}
+                    {busy === a.email && <div className="text-xs text-primary mt-1">{t("Signing in…")}</div>}
                   </button>
                 ))}
               </div>

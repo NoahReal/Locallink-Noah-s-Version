@@ -1,5 +1,5 @@
 # One container: builds the React app, then serves it and the API from FastAPI.
-# Used by Railway (railway.json) and Render (render.yaml).
+# Used by Railway (railway.json).
 # Build:  docker build -t family-table .
 # Run:    docker run -p 8000:8000 -e JWT_SECRET=change-me -v ft-data:/data family-table
 
