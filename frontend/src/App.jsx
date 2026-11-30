@@ -18,6 +18,7 @@ import Tonight from './pages/customer/Tonight'
 import Voila from './pages/customer/Voila'
 import Landing from './pages/Landing'
 import Login from './pages/Login'
+import Start from './pages/Start'
 import Stores from './pages/Stores'
 import { t } from './lib/i18n'
 
@@ -55,6 +56,7 @@ export default function App() {
           <Route path="/" element={me ? <Navigate to={homeFor(me)} replace /> : <Landing />} />
           <Route path="/how" element={<Landing />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/start" element={<Start />} />
           <Route path="/stores" element={<Stores />} />
           <Route path="/credits" element={<Credits />} />
           <Route path="/setup" element={<Guard roles={['customer']}><Setup /></Guard>} />

@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, PiggyBank, ShoppingBasket } from 'lucide-react'
+import { BookOpen, CalendarDays, ListChecks, PiggyBank, ShoppingBasket } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { t } from '../lib/i18n'
 
@@ -7,9 +7,10 @@ const ITEMS = [
   { to: '/recipes', label: 'Recipes', icon: BookOpen },
   { to: '/list', label: 'Ingredients', icon: ShoppingBasket },
   { to: '/budget', label: 'Budgeting', icon: PiggyBank },
+  { to: '/setup', label: 'My answers', icon: ListChecks },
 ]
 
-/** The four round shortcuts across the shopper pages. */
+/** The round shortcuts across the shopper pages. */
 export default function Hub() {
   return (
     <nav aria-label={t("Shopper sections")} className="no-print mb-8 flex flex-wrap justify-center gap-x-8 gap-y-4 sm:justify-start sm:gap-x-10">

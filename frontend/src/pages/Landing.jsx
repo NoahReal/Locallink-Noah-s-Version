@@ -1,4 +1,4 @@
-import { ArrowRight, Loader2, MapPin, PlayCircle } from 'lucide-react'
+import { ArrowRight, Loader2, MapPin, PlayCircle, ListChecks } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useStartTour } from '../components/DemoTour'
@@ -8,6 +8,7 @@ import { APP_BYLINE, APP_NAME } from '../config'
 import { api } from '../lib/api'
 import { useApp, useLoad } from '../lib/app'
 import { t } from '../lib/i18n'
+import { STEPS } from './customer/Setup'
 
 const SAMPLE_WEEK = [
   { day: 'Mon', k: 'pei_mussels', title: 'PEI mussels in garlic butter', note: 'Mussels 30% off tonight', protein: 'shellfish' },
@@ -37,13 +38,19 @@ export default function Landing() {
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">
             {t("Tell us who's at your table. {name} reads this week's deals at your local Sobeys or Foodland and plans your week, dinners and, if you like, breakfasts, lunches and snacks, inside your budget and around your family's allergies, with one shopping list in aisle order.", { name: APP_NAME })}
           </p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <button onClick={tour.start} disabled={tour.busy || guestBusy} className="inline-flex h-12 items-center gap-2 rounded-lg bg-accent px-6 text-[1.05rem] font-semibold text-white hover:bg-accent-strong disabled:opacity-60">
-              {tour.busy ? <Loader2 className="size-4 animate-spin" /> : <PlayCircle className="size-4" />} {t('Take the 2-minute tour')}
-            </button>
-            <button onClick={asGuest} disabled={tour.busy || guestBusy} className="inline-flex h-12 items-center gap-2 rounded-lg border border-line-strong px-6 font-semibold hover:bg-surface-2 disabled:opacity-60">
-              {guestBusy ? <Loader2 className="size-4 animate-spin" /> : null} {t('Continue as guest')} <ArrowRight className="size-4" />
-            </button>
+          <div className="mt-8">
+            <Link to="/start" className="group inline-flex h-14 items-center gap-3 rounded-xl bg-accent px-7 text-lg font-semibold text-white shadow-md transition hover:-translate-y-0.5 hover:bg-accent-strong hover:shadow-lg">
+              <ListChecks className="size-5" />{t('Start the 10 questions')}<ArrowRight className="size-5 transition group-hover:translate-x-1" />
+            </Link>
+            <p className="mt-2 text-sm text-muted">{t('About 3 minutes. No account needed, and you can change any answer later.')}</p>
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold">
+              <button onClick={tour.start} disabled={tour.busy || guestBusy} className="inline-flex items-center gap-1.5 text-primary hover:underline disabled:opacity-60">
+                {tour.busy ? <Loader2 className="size-4 animate-spin" /> : <PlayCircle className="size-4" />}{t('Take the 2-minute tour')}
+              </button>
+              <button onClick={asGuest} disabled={tour.busy || guestBusy} className="inline-flex items-center gap-1.5 text-primary hover:underline disabled:opacity-60">
+                {guestBusy ? <Loader2 className="size-4 animate-spin" /> : null}{t('Or see an example family')}<ArrowRight className="size-4" />
+              </button>
+            </div>
           </div>
           <dl className="mt-10 grid max-w-lg grid-cols-3 gap-6 border-t border-line pt-6">
             {[['10', 'quick questions'], ['5 min', 'to a full week'], ['11', 'Maritime cities']].map(([n, l]) => (
@@ -60,6 +67,34 @@ export default function Landing() {
             <div className="mt-1 font-semibold leading-snug">{t("PEI mussels, 30% off until close")}</div>
             <div className="mt-2 text-sm text-muted">{t("Suggested: mussels in garlic butter · 20 min")}</div>
           </div>
+        </div>
+      </section>
+
+      {/* THE 10 QUESTIONS: the way in */}
+      <section id="questions" className="border-t border-line">
+        <div className="mx-auto max-w-7xl px-4 py-14">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <div className="kicker">{t('Start here')}</div>
+              <h2 className="display mt-3 text-3xl sm:text-4xl">{t('Ten questions, one week planned for you.')}</h2>
+              <p className="mt-3 max-w-2xl text-muted">{t('Every plan starts with these. Pick any question to jump straight in.')}</p>
+            </div>
+            <Link to="/start" className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 font-semibold text-surface hover:bg-primary-strong">
+              {t('Start at question 1')}<ArrowRight className="size-4" />
+            </Link>
+          </div>
+          <ol className="stagger mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {STEPS.map((q, i) => (
+              <li key={q.key}>
+                <Link to={`/start?step=${i}`} className="lift group flex h-full flex-col rounded-xl border border-line bg-surface p-4 transition hover:border-primary">
+                  <span className="font-serif text-3xl font-semibold text-accent num">{i + 1}</span>
+                  <span className="mt-1 text-xs font-semibold uppercase tracking-wide text-muted">{t(q.side)}</span>
+                  <span className="mt-2 font-semibold leading-snug">{t(q.title)}</span>
+                  <span className="mt-auto pt-3 text-sm font-semibold text-primary opacity-0 transition group-hover:opacity-100">{t('Answer')} <ArrowRight className="inline size-3.5" /></span>
+                </Link>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 

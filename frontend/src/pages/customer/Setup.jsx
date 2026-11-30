@@ -2,7 +2,7 @@ import {
   ArrowLeft, ArrowRight, Baby, Check, Coffee, Cookie, Sandwich, Leaf, LocateFixed, Minus, Plus, Printer, Recycle, Salad, Star, Type, Users,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import FoodImg from '../../components/FoodImg'
 import MapView from '../../components/MapView'
 import { Button, ErrorBox, Spinner, Toggle } from '../../components/ui'
@@ -12,7 +12,7 @@ import { ALLERGEN_LABELS, CUISINE_LABELS, DIET_LABELS, label, money, money0 } fr
 import { t } from '../../lib/i18n'
 import PantryPicker from '../../components/PantryPicker'
 
-const STEPS = [
+export const STEPS = [
   { key: 'table', kicker: 'Your household', title: 'Who are you cooking for?', sub: 'We size every recipe and every pack to your table.', side: 'Household', required: true },
   { key: 'budget', kicker: 'Your budget', title: 'What do you want to spend on groceries each week?', sub: "For every meal you ask us to plan. Staples you already have aren't counted.", side: 'Budget', required: true },
   { key: 'value', kicker: 'Your style', title: 'When it comes to price, which sounds like you?', sub: 'This decides how hard we chase the lowest price.', side: 'Shopping style' },
@@ -93,7 +93,8 @@ export default function Setup() {
   const nav = useNavigate()
   const [h, setH] = useState(null)
   const [cities, setCities] = useState([])
-  const [step, setStep] = useState(0)
+  const [params] = useSearchParams()
+  const [step, setStep] = useState(() => Math.min(9, Math.max(0, parseInt(params.get('step') || '0', 10) || 0)))
   const [answered, setAnswered] = useState(new Set())
   const [err, setErr] = useState(null)
   const [busy, setBusy] = useState(false)

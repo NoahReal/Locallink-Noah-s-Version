@@ -24,13 +24,13 @@ try {
 
   // Landing
   await page.goto(BASE + '/')
-  await page.getByRole('button', { name: /Continue as guest/ }).waitFor()
+  await page.getByRole('button', { name: /example family/ }).waitFor()
   const landing = await page.locator('body').innerText()
   check(landing.includes('by Sobeys'), 'landing shows "by Sobeys"')
   check(!EMOJI.test(landing), 'landing has no emoji')
 
   // Guest -> a ready-made week with every meal type
-  await page.getByRole('button', { name: /Continue as guest/ }).click()
+  await page.getByRole('button', { name: /example family/ }).click()
   await page.waitForURL(/\/plan/)
   await page.getByRole('heading', { name: /Your week/ }).waitFor()
   for (const h of ['Dinners', 'Breakfasts', 'Lunches', 'Snacks']) {

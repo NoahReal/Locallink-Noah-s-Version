@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import FoodImg from '../../components/FoodImg'
 import Hub from '../../components/Hub'
+import AnswersStrip from '../../components/AnswersStrip'
 import { BrandChip, Button, Card, Chip, DealChip, Empty, ErrorBox, OriginChip, Reason, Spinner } from '../../components/ui'
 import { api } from '../../lib/api'
 import { useApp, useLoad } from '../../lib/app'
@@ -96,10 +97,10 @@ export default function Plan() {
   return (
     <div>
       <Hub />
+      <AnswersStrip />
       {me?.guest && (
         <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm">
           <span>{t("You're looking around as a guest:")} <b>{t('a Halifax family of four with a peanut allergy')}</b>.</span>
-          <Link to="/setup" className="font-semibold text-primary underline underline-offset-4">{t('Make it yours in 10 questions')}</Link>
         </div>
       )}
       <header className="flex flex-wrap items-end justify-between gap-6 border-b border-line pb-6">

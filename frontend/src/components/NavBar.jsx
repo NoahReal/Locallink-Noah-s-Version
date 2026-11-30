@@ -1,4 +1,4 @@
-import { ChevronDown, LogOut, Menu, Moon, Search, Sun, Type, X } from 'lucide-react'
+import { ChevronDown, LogOut, Menu, Moon, Search, Sun, Type, X, ListChecks } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { APP_BYLINE, APP_NAME } from '../config'
@@ -21,7 +21,7 @@ export function Logo({ className = '' }) {
       <img src="/favicon.svg" alt="" className="size-7 rounded-md" />
       <span className="font-serif text-lg sm:text-[1.35rem] font-semibold tracking-tight">{APP_NAME}</span>
       <span className="font-serif text-sm sm:text-[0.95rem] italic text-muted">{APP_BYLINE}</span>
-      <span className="ml-1 hidden rounded-md border border-line-strong px-1.5 py-px text-[0.65rem] font-semibold uppercase tracking-wider text-muted sm:inline">{t("Prototype")}</span>
+      <span className="ml-1 hidden rounded-md border border-line-strong px-1.5 py-px text-[0.65rem] font-semibold uppercase tracking-wider text-muted sm:inline xl:hidden 2xl:inline">{t("Prototype")}</span>
     </span>
   )
 }
@@ -73,7 +73,7 @@ export default function NavBar() {
             {role === 'admin' ? 'Head office' : me.store?.name?.replace(' (Demo)', '')}
           </span>
         )}
-        <div className="hidden xl:flex items-center gap-5 ml-6">
+        <div className="hidden xl:flex items-center gap-4 ml-4 2xl:gap-5 2xl:ml-6">
           {LINKS[role].map(([to, l]) => <NavLink key={to} to={to} end className={linkCls}>{t(l)}</NavLink>)}
         </div>
         <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
@@ -87,7 +87,7 @@ export default function NavBar() {
             {theme === 'dark' ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
           </IconBtn>
           {role === 'customer' && (
-            <Link to="/setup" className="ml-2 hidden md:inline-flex h-9 items-center whitespace-nowrap rounded-lg bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-strong">{t("Plan my week")}</Link>
+            <Link to="/setup" className="ml-2 hidden md:inline-flex h-9 items-center whitespace-nowrap rounded-lg bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-strong"><ListChecks className="mr-1.5 size-4" />{t("My 10 questions")}</Link>
           )}
           {me ? (
             <div className="relative sm:ml-1" ref={ref}>
@@ -123,7 +123,10 @@ export default function NavBar() {
               )}
             </div>
           ) : (
-            <Link to="/login" className="ml-2 h-9 inline-flex items-center rounded-lg bg-primary px-4 text-sm font-semibold text-surface hover:bg-primary-strong">{t("Sign in")}</Link>
+            <>
+              <Link to="/start" className="ml-2 hidden sm:inline-flex h-9 items-center whitespace-nowrap rounded-lg bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-strong"><ListChecks className="mr-1.5 size-4" />{t('10 questions')}</Link>
+              <Link to="/login" className="ml-1 h-9 inline-flex items-center rounded-lg border border-line-strong px-4 text-sm font-semibold hover:bg-surface-2">{t("Sign in")}</Link>
+            </>
           )}
           <button className="xl:hidden ml-1 grid size-9 place-items-center rounded-lg hover:bg-surface-2" aria-label={t("Menu")} aria-expanded={mobile} onClick={() => setMobile(!mobile)}>
             {mobile ? <X className="size-5" /> : <Menu className="size-5" />}
@@ -132,6 +135,7 @@ export default function NavBar() {
       </div>
       {mobile && (
         <div className="anim-fade xl:hidden border-t border-line px-4 py-3 flex flex-col gap-2">
+          {role === 'customer' && <Link to="/setup" onClick={() => setMobile(false)} className="mb-1 inline-flex items-center gap-2 self-start rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-white"><ListChecks className="size-4" />{t('My 10 questions')}</Link>}
           {LINKS[role].map(([to, l]) => <NavLink key={to} to={to} end className={linkCls} onClick={() => setMobile(false)}>{t(l)}</NavLink>)}
           <div className="mt-2 flex flex-wrap gap-2 border-t border-line pt-3 sm:hidden">
             <button onClick={() => { setMobile(false); setSearch(true) }} className="flex basis-full items-center justify-center gap-2 rounded-lg border border-line py-2 text-sm font-semibold"><Search className="size-4" />{t("Search")}</button>
