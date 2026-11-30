@@ -65,7 +65,7 @@ export default function NavBar() {
     `link-underline whitespace-nowrap py-1 text-[0.95rem] font-medium transition ${isActive ? 'text-ink' : 'text-muted hover:text-ink'}`
 
   return (
-    <nav className="sticky top-0 z-[1000] border-b border-line bg-bg/90 backdrop-blur-md">
+    <nav style={{ viewTransitionName: "site-nav" }} className="sticky top-0 z-[1000] border-b border-line bg-bg/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 sm:gap-4 px-3 sm:px-4">
         <Link to={homeFor(me)} aria-label={`${APP_NAME} home`}><Logo /></Link>
         {role !== 'customer' && role !== 'guest' && (
@@ -73,7 +73,7 @@ export default function NavBar() {
             {role === 'admin' ? 'Head office' : me.store?.name?.replace(' (Demo)', '')}
           </span>
         )}
-        <div className="hidden xl:flex items-center gap-4 ml-4 2xl:gap-5 2xl:ml-6">
+        <div className="hidden xl:flex items-center gap-3 ml-3 2xl:gap-5 2xl:ml-6">
           {LINKS[role].map(([to, l]) => <NavLink key={to} to={to} end className={linkCls}>{t(l)}</NavLink>)}
         </div>
         <div className="ml-auto flex items-center gap-0.5 sm:gap-1">

@@ -1,3 +1,4 @@
+export { DishArt } from './dishart'
 import { EXTRA_DISH } from './dishes_extra'
 
 /**
@@ -606,7 +607,7 @@ function DishBody({ k, seed }) {
   }
 }
 
-export function DishArt({ k, className = '' }) {
+function OldDishArt({ k, className = '' }) {
   const seed = hash(k)
   const bg = BG[seed % BG.length]
   return (

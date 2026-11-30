@@ -1,7 +1,7 @@
 import {
   ArrowLeft, ArrowRight, Baby, Check, Coffee, Cookie, Sandwich, Leaf, LocateFixed, Minus, Plus, Printer, Recycle, Salad, Star, Type, Users,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import FoodImg from '../../components/FoodImg'
 import MapView from '../../components/MapView'
@@ -11,6 +11,9 @@ import { useApp } from '../../lib/app'
 import { ALLERGEN_LABELS, CUISINE_LABELS, DIET_LABELS, label, money, money0 } from '../../lib/format'
 import { t } from '../../lib/i18n'
 import PantryPicker from '../../components/PantryPicker'
+import { AnimatePresence, motion } from 'motion/react'
+import { AnimatedCheck, QuestionProgress, RollingNumber, StepSlide, TableSketch } from '../../components/SetupMotion'
+import { DealCard, DealOut } from '../../components/HeroMotion'
 
 export const STEPS = [
   { key: 'table', kicker: 'Your household', title: 'Who are you cooking for?', sub: 'We size every recipe and every pack to your table.', side: 'Household', required: true },
@@ -58,10 +61,11 @@ function Pick({ options, selected, onToggle, labels = {}, tone = 'primary' }) {
         const on = selected.includes(o)
         const onCls = tone === 'danger' ? 'border-danger bg-danger-soft text-danger' : 'border-primary bg-primary-soft text-primary'
         return (
-          <button key={o} onClick={() => onToggle(o)} aria-pressed={on}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-4 py-2.5 font-medium transition ${on ? onCls : 'border-line-strong hover:border-ink'}`}>
-            {on && <Check className="size-4" />}{t(labels[o] || label(o))}
-          </button>
+          <motion.button key={o} onClick={() => onToggle(o)} aria-pressed={on} whileTap={{ scale: 0.94 }}
+            animate={on ? { scale: [1, 1.06, 1] } : { scale: 1 }} transition={{ duration: 0.25 }}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-4 py-2.5 font-medium transition-colors ${on ? onCls : 'border-line-strong hover:border-ink'}`}>
+            {on && <AnimatedCheck className="size-4" />}{t(labels[o] || label(o))}
+          </motion.button>
         )
       })}
     </div>
@@ -74,14 +78,15 @@ function Options({ options, value, onChange }) {
       {options.map((o) => {
         const on = value === o.id
         return (
-          <button key={o.id} onClick={() => onChange(o.id)} aria-pressed={on}
-            className={`rounded-xl border p-5 text-left transition ${on ? 'border-primary bg-primary-soft/70 ring-1 ring-primary' : 'border-line-strong hover:border-ink'}`}>
+          <motion.button key={o.id} onClick={() => onChange(o.id)} aria-pressed={on} whileTap={{ scale: 0.97 }}
+            animate={on ? { scale: [1, 1.035, 1] } : { scale: 1 }} transition={{ duration: 0.28 }}
+            className={`rounded-xl border p-5 text-left transition-colors ${on ? 'border-primary bg-primary-soft/70 ring-1 ring-primary' : 'border-line-strong hover:border-ink'}`}>
             <div className="flex items-start justify-between gap-2">
               <span className="font-serif text-lg font-semibold">{t(o.label)}</span>
-              <span className={`mt-1 grid size-5 shrink-0 place-items-center rounded-full border ${on ? 'border-primary bg-primary text-surface' : 'border-line-strong'}`}>{on && <Check className="size-3" />}</span>
+              <span className={`mt-1 grid size-5 shrink-0 place-items-center rounded-full border transition-colors ${on ? 'border-primary bg-primary text-surface' : 'border-line-strong'}`}>{on && <AnimatedCheck className="size-3.5" />}</span>
             </div>
             {o.d && <div className="mt-1.5 text-sm text-muted leading-relaxed">{t(o.d)}</div>}
-          </button>
+          </motion.button>
         )
       })}
     </div>
@@ -94,12 +99,25 @@ export default function Setup() {
   const [h, setH] = useState(null)
   const [cities, setCities] = useState([])
   const [params] = useSearchParams()
+  const [dir, setDir] = useState(1)
   const [step, setStep] = useState(() => Math.min(9, Math.max(0, parseInt(params.get('step') || '0', 10) || 0)))
   const [answered, setAnswered] = useState(new Set())
   const [err, setErr] = useState(null)
   const [busy, setBusy] = useState(false)
   const [reveal, setReveal] = useState(null)
   const [locating, setLocating] = useState(false)
+  const headingRef = useRef(null)
+  const firstRender = useRef(true)
+  // After each question change: jump to the top once the new question has rendered (scrolling before the
+  // swap gets undone on phones by scroll anchoring), and move focus to the new question for screen readers.
+  useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return }
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }))
+    // the new question mounts once the old one has slid out
+    const id = setTimeout(() => headingRef.current?.focus({ preventScroll: true }), reduce ? 0 : 280)
+    return () => clearTimeout(id)
+  }, [step])
 
   useEffect(() => {
     api('/household').then((d) => {
@@ -133,7 +151,7 @@ export default function Setup() {
     print_friendly: h.print_friendly,
   })
 
-  const go = (i) => { setStep(i); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  const go = (i) => { setDir(i >= step ? 1 : -1); setStep(i) }
   const next = async () => {
     setErr(null)
     const a = new Set(answered); a.add(step); setAnswered(a)
@@ -176,21 +194,17 @@ export default function Setup() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-16 pt-8">
+    <div className="mx-auto max-w-3xl px-4 pb-16 pt-8 [overflow-anchor:none]">
       {/* progress rule */}
       <div className="flex items-center justify-between text-sm text-muted">
         <span>{t("Question")} <b className="text-ink num">{step + 1}</b> {t('of')} {STEPS.length}</span>
         <span className="font-serif italic">{t(S.side)}</span>
       </div>
-      <div className="mt-2 grid grid-cols-10 gap-1" aria-hidden>
-        {STEPS.map((_, i) => (
-          <button key={i} tabIndex={-1} onClick={() => go(i)} className={`h-1 rounded-full transition-colors duration-300 ${i < step || answered.has(i) ? 'bg-primary' : i === step ? 'bg-accent' : 'bg-line-strong'}`} />
-        ))}
-      </div>
+      <QuestionProgress total={STEPS.length} step={step} answered={answered} onGo={go} />
 
-      <section key={step} className="anim-step mt-10">
+      <StepSlide step={step} dir={dir}>
         <div className="kicker">{t(S.kicker)}</div>
-        <h1 className="display mt-3 text-3xl sm:text-[2.7rem]">{t(S.title)}</h1>
+        <h1 ref={headingRef} tabIndex={-1} className="display mt-3 text-3xl outline-none sm:text-[2.7rem]">{t(S.title)}</h1>
         <p className="mt-3 text-lg text-muted">{t(S.sub)}</p>
 
         <div className="mt-8">
@@ -205,8 +219,8 @@ export default function Setup() {
             <div className="card-flat p-6 sm:p-8">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <div className="font-serif text-6xl font-semibold num leading-none">{money0(h.budget_weekly)}<span className="ml-2 text-2xl text-muted font-normal">{t("a week")}</span></div>
-                  <div className="mt-2 text-muted">About {money(perPlate)} a plate · <span className="font-semibold text-ink">{t(TIERS[tierIdx].label)}</span></div>
+                  <div className="font-serif text-6xl font-semibold num leading-none"><RollingNumber value={h.budget_weekly} /><span className="ml-2 text-2xl text-muted font-normal">{t("a week")}</span></div>
+                  <div className="mt-2 text-muted">About {money(perPlate)} a plate · <AnimatePresence mode="wait" initial={false}><motion.span key={tierIdx} className="inline-block font-semibold text-ink" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>{t(TIERS[tierIdx].label)}</motion.span></AnimatePresence></div>
                 </div>
               </div>
               <input type="range" min={30} max={400} step={5} value={h.budget_weekly} onChange={(e) => set({ budget_weekly: +e.target.value })}
@@ -225,7 +239,10 @@ export default function Setup() {
                   )
                 })}
               </div>
-              <p className="mt-6 border-l-2 border-accent pl-4 font-serif italic text-lg">{t(TIERS[tierIdx].blurb)}</p>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.p key={tierIdx} className="mt-6 border-l-2 border-accent pl-4 font-serif italic text-lg"
+                  initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -8 }} transition={{ duration: 0.22 }}>{t(TIERS[tierIdx].blurb)}</motion.p>
+              </AnimatePresence>
               <div className="mt-8 rule pt-6">
                 <div className="font-semibold mb-3">{t("How firm is that number?")}</div>
                 <Options value={String(h.budget_flex_pct)} onChange={(v) => set({ budget_flex_pct: +v })} options={[
@@ -349,7 +366,7 @@ export default function Setup() {
           )}
         </div>
         {err && <div className="mt-6"><ErrorBox error={err} /></div>}
-      </section>
+      </StepSlide>
 
       <div className="mt-10 flex items-center justify-between gap-3 border-t border-line pt-6">
         <button disabled={step === 0} onClick={() => go(step - 1)} className="inline-flex items-center gap-2 font-semibold text-muted hover:text-ink disabled:opacity-30">
@@ -365,6 +382,7 @@ export default function Setup() {
           <span className="font-serif text-lg font-semibold">{t("Your table so far")}</span>
           <span className="text-sm text-muted">{t('{n} of {m} answered', { n: answered.size, m: STEPS.length })}</span>
         </summary>
+        <div className="px-5 pt-2"><TableSketch h={h} store={store} answered={answered} /></div>
         <dl className="receipt px-5 pb-4">
           {STEPS.map((s, i) => (
             <div key={s.key} className="rule-dashed flex items-baseline justify-between gap-4 py-2 text-sm">
@@ -394,16 +412,16 @@ function Reveal({ plan, onShow }) {
         </p>
         <p className="mt-2 font-serif italic text-accent">We've got you down as {t(plan.household.personality.name)}.</p>
       </div>
-      <ol className="stagger mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
-        {plan.meals.map((m) => (
-          <li key={m.day}>
+      <DealOut className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
+        {plan.meals.map((m, i) => (
+          <DealCard key={m.day} i={i}>
             <FoodImg k={m.recipe.key} protein={m.recipe.protein} alt={m.recipe.title} className="aspect-[4/5]" rounded="rounded-xl" />
             <div className="mt-3 font-serif italic text-accent">{m.day_name}</div>
             <div className="font-serif text-lg font-semibold leading-snug">{m.recipe.title}</div>
             <div className="mt-1 text-sm text-muted num">{money(m.cost)} · {m.recipe.cook_min} min</div>
-          </li>
+          </DealCard>
         ))}
-      </ol>
+      </DealOut>
       <div className="mt-12 flex justify-center">
         <Button size="lg" variant="accent" onClick={onShow}>{t("Open my week")} <ArrowRight className="size-4" /></Button>
       </div>

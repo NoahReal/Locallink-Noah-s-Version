@@ -50,14 +50,16 @@ export function AppProvider({ children }) {
 
   const login = async (email, password) => {
     const m = await api('/auth/login', { method: 'POST', body: { email, password } })
+    clearLoadCache()
     setMe(m)
     setLargeText(!!m.large_text)
     return m
   }
-  const logout = async () => { await api('/auth/logout', { method: 'POST' }); setMe(null); setTourStep(null) }
+  const logout = async () => { await api('/auth/logout', { method: 'POST' }); clearLoadCache(); setMe(null); setTourStep(null) }
   /** One click, no typing: a temporary shopper with a week already planned. */
   const guest = async () => {
     const m = await api('/auth/guest', { method: 'POST' })
+    clearLoadCache()
     setMe(m)
     setLargeText(false)
     return m
@@ -79,11 +81,16 @@ export function AppProvider({ children }) {
 
 export const useApp = () => useContext(Ctx)
 
-export function useLoad(fn, deps = []) {
-  const [state, setState] = useState({ data: null, error: null, loading: true })
+// Small per-session cache so going Back shows the page instantly (and page transitions can match it).
+const LOAD_CACHE = new Map()
+export const clearLoadCache = () => LOAD_CACHE.clear()
+
+export function useLoad(fn, deps = [], cacheKey = null) {
+  const [state, setState] = useState(() => (cacheKey && LOAD_CACHE.has(cacheKey)
+    ? { data: LOAD_CACHE.get(cacheKey), error: null, loading: false } : { data: null, error: null, loading: true }))
   const run = useCallback(async () => {
-    setState((s) => ({ ...s, loading: true, error: null }))
-    try { setState({ data: await fn(), error: null, loading: false }) }
+    setState((s) => ({ ...s, loading: !s.data, error: null }))
+    try { const data = await fn(); if (cacheKey) LOAD_CACHE.set(cacheKey, data); setState({ data, error: null, loading: false }) }
     catch (e) { setState({ data: null, error: e, loading: false }) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps)

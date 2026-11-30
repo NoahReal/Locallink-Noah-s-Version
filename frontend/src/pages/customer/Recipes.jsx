@@ -8,11 +8,16 @@ import { api } from '../../lib/api'
 import { useLoad } from '../../lib/app'
 import { CUISINE_LABELS, label, money } from '../../lib/format'
 import { t } from '../../lib/i18n'
+import { lastDish } from '../../lib/motion'
+
+const VIEW = { show: 'fits', meal: 'dinner' } // remembered while the app is open, so Back returns to the same tab
 
 export default function Recipes() {
-  const { data, loading, error, reload } = useLoad(() => api('/recipes'), [])
-  const [show, setShow] = useState('fits')
-  const [meal, setMeal] = useState('dinner')
+  const { data, loading, error, reload } = useLoad(() => api('/recipes'), [], 'recipes')
+  const [show, setShowState] = useState(VIEW.show)
+  const [meal, setMealState] = useState(VIEW.meal)
+  const setShow = (v) => { VIEW.show = v; setShowState(v) }
+  const setMeal = (v) => { VIEW.meal = v; setMealState(v) }
   const [cuisine, setCuisine] = useState(null)
   const [q, setQ] = useState('')
 
@@ -57,8 +62,8 @@ export default function Recipes() {
 
       <div className="stagger grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {rows.map((r) => (
-          <Link key={r.id} to={`/recipe/${r.id}`} className={`lift group overflow-hidden rounded-xl border-2 border-ink/80 bg-surface ${r.fits ? '' : 'opacity-70'}`}>
-            <FoodImg k={r.key} alt={r.title} className="aspect-[4/3] border-b-2 border-ink/80" rounded="" />
+          <Link key={r.id} to={`/recipe/${r.id}`} data-vt-key={r.key} className={`lift group overflow-hidden rounded-xl border-2 border-ink/80 bg-surface ${r.fits ? '' : 'opacity-70'}`}>
+            <FoodImg k={r.key} alt={r.title} vtName={r.key === lastDish() ? `dish-${r.key}` : undefined} className="aspect-[4/3] border-b-2 border-ink/80" rounded="" />
             <div className="bg-[#e3f6d8] p-4 dark:bg-primary-soft">
               <div className="font-serif text-xl font-semibold leading-snug text-ink">{r.title}</div>
               <p className="mt-1 line-clamp-2 text-sm text-ink/75"><span className="font-semibold">{t("Ingredients:")}</span> {r.ingredients.join(', ')}</p>

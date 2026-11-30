@@ -21,6 +21,7 @@ import Login from './pages/Login'
 import Start from './pages/Start'
 import Stores from './pages/Stores'
 import { t } from './lib/i18n'
+import { Toaster, useViewTransitions } from './lib/motion'
 
 const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'))
 const AdminDeals = lazy(() => import('./pages/admin/Deals'))
@@ -43,10 +44,12 @@ export default function App() {
   const { me, tourStep } = useApp()
   const loc = useLocation()
   const bare = loc.pathname === '/setup' // the setup questions get a full-focus page
+  useViewTransitions()
   return (
     <div className="min-h-dvh flex flex-col">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-[3000] focus:m-2 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-white">{t("Skip to content")}</a>
       <NavBar />
+      <Toaster />
       <DemoTour />
       <Assistant />
       <main id="main" className={`flex-1 ${bare ? '' : 'mx-auto w-full max-w-7xl px-4 py-8'} ${tourStep != null ? 'pb-48' : ''}`}>

@@ -1,4 +1,5 @@
 import L from 'leaflet'
+import '../lib/leafletFix'
 import { useEffect } from 'react'
 import { MapContainer, Marker, TileLayer, Tooltip, useMap } from 'react-leaflet'
 
@@ -22,8 +23,9 @@ function FitBounds({ points, padding = 40, maxZoom = 13 }) {
   const map = useMap()
   useEffect(() => {
     if (!points.length) return
-    if (points.length === 1) map.setView(points[0], maxZoom)
-    else map.fitBounds(L.latLngBounds(points), { padding: [padding, padding], maxZoom })
+    if (points.length === 1) map.setView(points[0], maxZoom, { animate: false })
+    else map.fitBounds(L.latLngBounds(points), { padding: [padding, padding], maxZoom, animate: false })
+    return () => { try { map.stop() } catch { /* map already gone */ } }
   }, [map, JSON.stringify(points), padding, maxZoom]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
 }

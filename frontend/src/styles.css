@@ -157,3 +157,34 @@ button, a { transition-property: color, background-color, border-color, box-shad
   .lpp i, .lu { animation: none; }
   .reveal { opacity: 1; transform: none; transition: none; }
 }
+
+/* ---------- page transitions (View Transitions API) ---------- */
+html.vt .anim-page { animation: none; }
+::view-transition-old(root) { animation: vt-out .2s cubic-bezier(.4,0,1,1) both; }
+::view-transition-new(root) { animation: vt-in .32s cubic-bezier(.2,.8,.2,1) both; }
+html[data-nav-dir="back"]::view-transition-old(root) { animation-name: vt-out-back; }
+html[data-nav-dir="back"]::view-transition-new(root) { animation-name: vt-in-back; }
+::view-transition-group(*) { animation-duration: .42s; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+::view-transition-group(root) { animation-duration: .32s; }
+::view-transition-old(site-nav), ::view-transition-new(site-nav) { animation: none; }
+@keyframes vt-out { to { opacity: 0; transform: translateX(-28px); } }
+@keyframes vt-in { from { opacity: 0; transform: translateX(36px); } }
+@keyframes vt-out-back { to { opacity: 0; transform: translateX(28px); } }
+@keyframes vt-in-back { from { opacity: 0; transform: translateX(-36px); } }
+
+/* ---------- press feedback ---------- */
+button:not(:disabled), a.press { transition-property: color, background-color, border-color, box-shadow, transform, opacity; }
+button:not(:disabled):active, a.press:active { transform: scale(.97); transition-duration: 60ms; }
+
+/* ---------- loading placeholders ---------- */
+.skel { position: relative; overflow: hidden; background: var(--surface-2); border-radius: 10px; }
+.skel::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--surface) 70%, transparent), transparent);
+  animation: shimmer 1.3s ease-in-out infinite; }
+@keyframes shimmer { to { transform: translateX(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .skel::after { animation: none; }
+  button:not(:disabled):active, a.press:active { transform: none; }
+}

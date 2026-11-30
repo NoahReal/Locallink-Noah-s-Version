@@ -1,5 +1,5 @@
 import { ArrowLeft, Clock, ShieldAlert, ShieldCheck } from 'lucide-react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import FoodImg from '../../components/FoodImg'
 import { Card, Chip, ErrorBox, OriginChip, Spinner } from '../../components/ui'
 import { api } from '../../lib/api'
@@ -10,15 +10,28 @@ import { t } from '../../lib/i18n'
 export default function RecipePage() {
   const { id } = useParams()
   const nav = useNavigate()
-  const { data, loading, error } = useLoad(() => api(`/recipes/${id}`), [id])
-  if (loading) return <Spinner />
+  const loc = useLocation()
+  const { data, loading, error } = useLoad(() => api(`/recipes/${id}`), [id], `recipe-${id}`)
+  const vtKey = data?.recipe?.key || loc.state?.vtKey
+  // While the details load, draw the header picture right away so the card's picture can grow into it.
+  if (loading) {
+    return vtKey ? (
+      <div className="max-w-4xl mx-auto">
+        <div className="mb-4 h-6" />
+        <div className="card overflow-hidden">
+          <FoodImg k={vtKey} vtName={`dish-${vtKey}`} className="h-64 sm:h-80" rounded="" />
+          <div className="space-y-3 p-6"><div className="skel h-5 w-48" /><div className="skel h-9 w-2/3" /><div className="skel h-24 w-full" /></div>
+        </div>
+      </div>
+    ) : <Spinner />
+  }
   if (error) return <ErrorBox error={error} />
   const { recipe: r, ingredients, verdict } = data
   return (
     <div className="max-w-4xl mx-auto">
       <button onClick={() => nav(-1)} className="mb-4 flex items-center gap-1 font-semibold text-primary"><ArrowLeft className="size-4" />{t("Back")}</button>
       <Card className="overflow-hidden">
-        <FoodImg k={r.key} protein={r.protein} alt={r.title} className="h-64 sm:h-80" rounded="" />
+        <FoodImg k={r.key} protein={r.protein} alt={r.title} vtName={`dish-${r.key}`} className="h-64 sm:h-80" rounded="" />
         <div className="p-6">
           <div className="flex flex-wrap gap-1.5">
             <Chip>{CUISINE_LABELS[r.cuisine] || label(r.cuisine)}</Chip>

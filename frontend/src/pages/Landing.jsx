@@ -9,6 +9,7 @@ import { api } from '../lib/api'
 import { useApp, useLoad } from '../lib/app'
 import { t } from '../lib/i18n'
 import { STEPS } from './customer/Setup'
+import { DealCard, DealOut, Parallax, PriceTagSwing, StoryLoop, WordReveal } from '../components/HeroMotion'
 
 const SAMPLE_WEEK = [
   { day: 'Mon', k: 'pei_mussels', title: 'PEI mussels in garlic butter', note: 'Mussels 30% off tonight', protein: 'shellfish' },
@@ -34,7 +35,11 @@ export default function Landing() {
       <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 pt-14 pb-16 lg:grid-cols-[1.05fr_1fr] lg:pt-20">
         <div className="anim-page">
           <div className="kicker">{t('{name} by Sobeys · made for Maritime kitchens', { name: APP_NAME })}</div>
-          <h1 className="display mt-5 text-5xl sm:text-6xl lg:text-[4.4rem]">{t("Dinner, planned around")} <em className="text-accent">{t("what's on sale")}</em> {t("this week.")}</h1>
+          <h1 className="display mt-5 text-5xl sm:text-6xl lg:text-[4.4rem]">
+            <WordReveal text={t("Dinner, planned around")} />{' '}
+            <PriceTagSwing delay={0.75}><em className="text-accent"><WordReveal text={t("what's on sale")} delay={0.2} /></em></PriceTagSwing>{' '}
+            <WordReveal text={t("this week.")} delay={0.4} />
+          </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">
             {t("Tell us who's at your table. {name} reads this week's deals at your local Sobeys or Foodland and plans your week, dinners and, if you like, breakfasts, lunches and snacks, inside your budget and around your family's allergies, with one shopping list in aisle order.", { name: APP_NAME })}
           </p>
@@ -60,9 +65,13 @@ export default function Landing() {
         </div>
         {/* photo collage */}
         <div className="anim-rise relative h-[440px] sm:h-[520px]">
-          <FoodImg k="salmon_maple" alt="Maple-glazed salmon" className="zoom-img absolute right-0 top-0 h-[66%] w-[72%] border-2 border-ink/80 shadow-xl" rounded="rounded-2xl" />
-          <FoodImg k="haddock_chowder" alt="Haddock chowder" className="zoom-img absolute bottom-0 left-0 h-[52%] w-[54%] border-2 border-ink/80 shadow-xl ring-8 ring-bg" rounded="rounded-2xl" />
-          <div className="card absolute bottom-6 right-2 w-60 p-4">
+          <Parallax speed={0.35} className="absolute right-0 top-0 h-[62%] w-[72%]">
+            <FoodImg k="pei_mussels" alt="PEI mussels" className="zoom-img h-full w-full border-2 border-ink/80 shadow-xl" rounded="rounded-2xl" />
+          </Parallax>
+          <Parallax speed={0.12} className="absolute bottom-0 left-0 w-[58%] min-w-[250px]">
+            <StoryLoop className="shadow-xl ring-8 ring-bg" />
+          </Parallax>
+          <div className="card anim-rise absolute bottom-6 right-2 w-56 p-4 [animation-delay:.5s]">
             <div className="font-serif italic text-sm text-accent">{t("Tonight at Spring Garden")}</div>
             <div className="mt-1 font-semibold leading-snug">{t("PEI mussels, 30% off until close")}</div>
             <div className="mt-2 text-sm text-muted">{t("Suggested: mussels in garlic butter · 20 min")}</div>
@@ -108,16 +117,16 @@ export default function Landing() {
             </div>
             <p className="max-w-md text-muted">{t("An example week for a Halifax family of four with a peanut allergy. Every dinner comes with the reason it was picked.")}</p>
           </div>
-          <ol className="stagger mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            {SAMPLE_WEEK.map((m) => (
-              <li key={m.day}>
+          <DealOut className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {SAMPLE_WEEK.map((m, i) => (
+              <DealCard key={m.day} i={i}>
                 <FoodImg k={m.k} alt={m.title} className="zoom-img aspect-[4/5] border-2 border-ink/80" rounded="rounded-xl" />
                 <div className="mt-3 font-serif italic text-accent">{t(m.day)}</div>
                 <div className="font-serif text-lg font-semibold leading-snug">{t(m.title)}</div>
                 <div className="mt-1 text-sm text-muted">{t(m.note)}</div>
-              </li>
+              </DealCard>
             ))}
-          </ol>
+          </DealOut>
         </div>
       </section>
 

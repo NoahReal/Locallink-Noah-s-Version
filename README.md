@@ -77,14 +77,22 @@ python scripts/check_no_emoji.py
 
 ## Images
 
-Dishes and ingredients are SVG illustrations drawn in code (`frontend/src/components/illustrations.jsx`), so every
-recipe has matching art with no image files. City cards use Wikimedia Commons photos where one has been imported
-(credited in `frontend/public/img/credits.json` and on the in-app Credits page), otherwise a drawn postcard.
-To refresh the city photos:
+Dishes are drawn in code as flat-lay illustrations (`frontend/src/components/dishart.jsx`): one top-down view, food
+clipped inside its plate, bowl, board or pan, toppings spread with a seeded spacing algorithm, soft shadows and
+tone-on-tone outlines. Each recipe's vessel and contents come from a short spec in `dishes.js` (new recipes in
+`backend/app/seed/recipes_extra.py`; regenerate their specs with `python scripts/build_dish_art.py`).
+Ingredient icons and city postcards live in `illustrations.jsx`. City cards use Wikimedia Commons photos where one
+has been imported (credited in `frontend/public/img/credits.json`). To refresh them:
 
 ```bash
 cd backend && python -m app.seed.fetch_images --only cities
 ```
+
+## Motion
+
+Page changes use the browser's View Transitions API (direction-aware slides, and a recipe's picture travels between
+the list and the recipe page); everything else uses the Motion library (`motion/react`) or CSS. All of it switches off
+for people who turn on "reduce motion".
 
 ## Store locator data
 

@@ -19,7 +19,7 @@ export function useCredits() {
 
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
 
-export default function FoodImg({ kind = 'recipes', k, category, group, alt = '', className = '', rounded = 'rounded-xl', children }) {
+export default function FoodImg({ kind = 'recipes', k, category, group, alt = '', className = '', rounded = 'rounded-xl', vtName, children }) {
   const credits = useCredits()
   const [failed, setFailed] = useState(false)
   const [loaded, setLoaded] = useState(false)
@@ -27,7 +27,8 @@ export default function FoodImg({ kind = 'recipes', k, category, group, alt = ''
   const credit = kind === 'cities' ? credits?.[id] : null
   const label = alt ? { role: 'img', 'aria-label': alt } : {}
   return (
-    <div className={`relative overflow-hidden ${rounded} ${className}`} {...label}>
+    <div className={`relative overflow-hidden ${rounded} ${className}`} data-dish={kind === 'recipes' ? k : undefined}
+      style={vtName ? { viewTransitionName: vtName } : undefined} {...label}>
       {credit && !failed ? (
         <img
           src={credit.url || `/img/${id}.jpg`} alt={alt} loading="lazy" onError={() => setFailed(true)} onLoad={() => setLoaded(true)}

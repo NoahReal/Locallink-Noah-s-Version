@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Clock, Flame, Zap } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import FoodImg from '../../components/FoodImg'
@@ -6,6 +7,23 @@ import { api } from '../../lib/api'
 import { useLoad } from '../../lib/app'
 import { money, timeLeft } from '../../lib/format'
 import { t } from '../../lib/i18n'
+import { motion } from 'motion/react'
+
+/** Live "until close" countdown, ticking every second. */
+function Countdown({ to, fallback }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id) }, [])
+  const end = new Date(to.endsWith('Z') || to.includes('+') ? to : to + 'Z').getTime()
+  if (!Number.isFinite(end)) return <span>{fallback}</span>
+  const s = Math.max(0, Math.floor((end - now) / 1000))
+  if (s === 0) return <span>{t('ended')}</span>
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60
+  return (
+    <span className="num tabular-nums" aria-label={t('{h} h {m} min until close', { h, m })}>
+      {t('until close')} {h}:{String(m).padStart(2, '0')}:<motion.span key={sec} initial={{ opacity: 0.3, y: -3 }} animate={{ opacity: 1, y: 0 }} className="inline-block">{String(sec).padStart(2, '0')}</motion.span>
+    </span>
+  )
+}
 
 export default function Tonight() {
   const { data, loading, error, reload } = useLoad(() => api('/tonight'), [])
@@ -23,7 +41,7 @@ export default function Tonight() {
             <div className="min-w-0">
               <div className="font-semibold text-sm truncate">{m.product.name}</div>
               <div className="text-sm"><b className="num">{money(m.deal_price)}</b> <span className="text-muted line-through num">{money(m.regular_price)}</span></div>
-              <div className="text-xs text-danger font-semibold flex items-center gap-1"><Clock className="size-3" />{m.pct_off}% off · {timeLeft(m.ends_at)}</div>
+              <div className="text-xs text-danger font-semibold flex items-center gap-1"><Clock className="size-3" />{m.pct_off}% off · <Countdown to={m.ends_at} fallback={timeLeft(m.ends_at)} /></div>
             </div>
           </Card>
         ))}

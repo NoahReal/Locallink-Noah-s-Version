@@ -15,7 +15,7 @@ export function Button({ variant = 'primary', size = 'md', className = '', busy,
   const s = { sm: 'h-8 px-3 text-sm', md: 'h-10 px-4', lg: 'h-12 px-6 text-[1.05rem]' }[size]
   return (
     <button
-      className={`inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed ${v} ${s} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition active:scale-[.97] disabled:opacity-50 disabled:cursor-not-allowed ${v} ${s} ${className}`}
       disabled={busy || props.disabled}
       {...props}
     >
@@ -53,10 +53,30 @@ export function Card({ className = '', children, ...p }) {
   return <div className={`card ${className}`} {...p}>{children}</div>
 }
 
-export function Spinner({ label = 'Loading…' }) {
+/** Loading state: shimmering placeholders shaped like a page (heading, text, a grid of cards). */
+export function Spinner({ label = 'Loading…', compact = false }) {
+  if (compact) {
+    return (
+      <div className="flex items-center justify-center gap-3 py-16 text-muted" role="status">
+        <Loader2 className="size-5 animate-spin" aria-hidden /> <span className="font-serif italic">{label}</span>
+      </div>
+    )
+  }
   return (
-    <div className="flex items-center justify-center gap-3 py-16 text-muted" role="status">
-      <Loader2 className="size-5 animate-spin" aria-hidden /> <span className="font-serif italic">{label}</span>
+    <div role="status" aria-label={label} className="anim-fade py-2">
+      <span className="sr-only">{label}</span>
+      <div className="skel h-4 w-40" />
+      <div className="skel mt-4 h-10 w-2/3 max-w-xl" />
+      <div className="skel mt-3 h-4 w-full max-w-2xl" />
+      <div className="skel mt-2 h-4 w-1/2 max-w-md" />
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[...Array(8)].map((_, i) => (
+          <div key={i} className="overflow-hidden rounded-xl border border-line" style={{ animationDelay: `${i * 40}ms` }}>
+            <div className="skel aspect-[4/3] rounded-none" />
+            <div className="space-y-2 p-3"><div className="skel h-4 w-3/4" /><div className="skel h-3 w-1/2" /></div>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

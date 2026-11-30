@@ -7,6 +7,7 @@ import { api } from '../../lib/api'
 import { useLoad } from '../../lib/app'
 import { money } from '../../lib/format'
 import { t } from '../../lib/i18n'
+import { GrowBar, TickMoney } from '../../lib/motion'
 import { SLOT_NAMES } from './Plan'
 
 // Single-hue bars; values are always printed (never colour alone).
@@ -19,7 +20,7 @@ function Bars({ rows, max }) {
             <span className="truncate">{r.label}</span><span className="num font-semibold">{money(r.value)}</span>
           </div>
           <div className="mt-1 h-2.5 overflow-hidden rounded-full bg-surface-2">
-            <div className="h-full rounded-full bg-primary transition-[width] duration-700 ease-out" style={{ width: `${Math.max(2, (r.value / (max || 1)) * 100)}%` }} />
+            <GrowBar pct={Math.max(2, (r.value / (max || 1)) * 100)} />
           </div>
         </li>
       ))}
@@ -68,15 +69,15 @@ export default function Budget() {
       <div className="grid gap-6 lg:grid-cols-3 [&>*]:min-w-0">
         <Card className="p-6">
           <div className="kicker">{t('This week')}</div>
-          <div className="mt-3 font-serif text-6xl font-semibold num leading-none">{money(L.total)}</div>
+          <div className="mt-3 font-serif text-6xl font-semibold leading-none"><TickMoney value={L.total} fromZero /></div>
           <div className="mt-2 text-muted">{t('of a {budget} budget', { budget: money(P.budget) })}</div>
           <div className="mt-5 h-3 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuenow={Math.round(used)} aria-valuemin={0} aria-valuemax={100} aria-label={t('Budget used')}>
-            <div className={`h-full rounded-full transition-[width] duration-700 ease-out ${left < 0 ? 'bg-danger' : 'bg-primary'}`} style={{ width: `${used}%` }} />
+            <GrowBar pct={used} className={left < 0 ? 'bg-danger' : 'bg-primary'} />
           </div>
           <div className="mt-2 flex justify-between text-sm"><span className="text-muted">{t('{n}% used', { n: Math.round(used) })}</span>
             <span className={`font-semibold ${left < 0 ? 'text-danger' : 'text-ok'}`}>{left < 0 ? t('{x} over', { x: money(-left) }) : t('{x} left', { x: money(left) })}</span></div>
           <div className="mt-6 grid grid-cols-2 gap-3">
-            <div className="rounded-lg bg-ok-soft p-3"><div className="text-xs font-semibold text-ok">{t('Saved on deals')}</div><div className="font-serif text-2xl font-semibold text-ok num">{money(L.savings)}</div></div>
+            <div className="rounded-lg bg-ok-soft p-3"><div className="text-xs font-semibold text-ok">{t('Saved on deals')}</div><div className="font-serif text-2xl font-semibold text-ok"><TickMoney value={L.savings} fromZero /></div></div>
             <div className="rounded-lg bg-surface-2 p-3"><div className="text-xs font-semibold text-muted">{t('Per person, per day')}</div><div className="font-serif text-2xl font-semibold num">{money(L.total / 7 / Math.max(1, P.household.adults + P.household.kids))}</div></div>
           </div>
         </Card>
@@ -94,7 +95,7 @@ export default function Budget() {
                 <div key={slot} className="rounded-xl border border-line p-4">
                   <div className="flex items-center gap-2 font-semibold"><Icon className="size-4 text-accent" />{t(SLOT_NAMES[slot])}</div>
                   <div className="mt-2 flex items-baseline justify-between"><span className="font-serif text-2xl font-semibold num">{money(spent)}</span><span className="text-sm text-muted num">{t('of')} {money(cap)}</span></div>
-                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-2"><div className={`h-full rounded-full ${spent > cap ? 'bg-danger' : 'bg-primary'}`} style={{ width: `${Math.min(100, (spent / cap) * 100)}%` }} /></div>
+                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-2"><GrowBar pct={(spent / cap) * 100} className={spent > cap ? 'bg-danger' : 'bg-primary'} /></div>
                 </div>
               )
             })}
@@ -125,7 +126,7 @@ export default function Budget() {
                 <div key={k} className="flex items-center gap-3 rounded-xl border border-line p-3">
                   <Icon className="size-5 text-accent" />
                   <div className="flex-1 text-sm text-muted">{t(lbl)}</div>
-                  <div className="font-serif text-xl font-semibold num">{money(savings[k] || 0)}</div>
+                  <div className="font-serif text-xl font-semibold"><TickMoney value={savings[k] || 0} fromZero /></div>
                 </div>
               )
             })}

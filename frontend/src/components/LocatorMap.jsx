@@ -1,4 +1,5 @@
 import L from 'leaflet'
+import '../lib/leafletFix'
 import Supercluster from 'supercluster'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Circle, MapContainer, Marker, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet'
@@ -61,6 +62,7 @@ function Camera({ target }) {
       if (reduce) map.setView(target.center, target.zoom || 13)
       else map.flyTo(target.center, target.zoom || 13, { duration: 1.1 })
     }
+    return () => { try { map.stop() } catch { /* map already gone */ } }
   }, [map, target])
   return null
 }
