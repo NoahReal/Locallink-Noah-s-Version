@@ -5,3 +5,4 @@ __pycache__/
 frontend/dist/
 .env
 .venv/
+scripts/.osm-cache/
