@@ -1,5 +1,18 @@
-export const money = (n) => (n == null ? 'n/a' : `$${Number(n).toFixed(2)}`)
-export const money0 = (n) => (n == null ? 'n/a' : `$${Math.round(Number(n))}`)
+const isFr = () => typeof document !== 'undefined' && document.documentElement.lang === 'fr'
+const NBSP = '\u00a0'
+const group = (s) => s.replace(/\B(?=(\d{3})+(?!\d))/g, isFr() ? NBSP : ',')
+/** $1,234.50 in English, 1 234,50 $ in French (Canadian conventions). */
+export const money = (n) => {
+  if (n == null) return 'n/a'
+  const neg = Number(n) < 0
+  const [w, c] = Math.abs(Number(n)).toFixed(2).split('.')
+  return (neg ? '-' : '') + (isFr() ? `${group(w)},${c}${NBSP}$` : `$${group(w)}.${c}`)
+}
+export const money0 = (n) => {
+  if (n == null) return 'n/a'
+  const w = group(String(Math.round(Math.abs(Number(n)))))
+  return (Number(n) < 0 ? '-' : '') + (isFr() ? `${w}${NBSP}$` : `$${w}`)
+}
 
 export const ALLERGEN_LABELS = {
   peanut: 'Peanut', tree_nut: 'Tree nuts', milk: 'Milk', egg: 'Egg', gluten: 'Gluten / wheat', soy: 'Soy',

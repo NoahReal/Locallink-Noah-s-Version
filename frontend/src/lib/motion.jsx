@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { money } from './format'
 
 const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const supported = () => typeof document !== 'undefined' && 'startViewTransition' in document && !reduce()
@@ -141,7 +142,7 @@ export function useRolling(value, duration = 600, initial = value) {
 export function TickMoney({ value, fromZero = false, className = '' }) {
   const [start] = useState(() => (fromZero ? 0 : value))
   const shown = useRolling(value, 700, start)
-  return <span className={`num ${className}`}>${(Math.round(shown * 100) / 100).toFixed(2)}</span>
+  return <span className={`num ${className}`}>{money(Math.round(shown * 100) / 100)}</span>
 }
 
 /** A bar that grows to its width when it scrolls into view. */

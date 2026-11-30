@@ -56,7 +56,7 @@ GUEST_TEMPLATE_EMAIL = "priya@demo.ca"
 COPY_FIELDS = [
     "adults", "kids", "budget_weekly", "budget_flex_pct", "price_sensitivity", "allergens", "diets", "cuisines",
     "dislikes", "max_cook_min", "skill", "dinners_per_week", "lunch_leftovers", "city_id", "store_id", "prefer_local",
-    "prefer_points", "reduce_waste", "kid_friendly", "healthy", "pantry", "plan_breakfast", "plan_lunch", "plan_snacks",
+    "prefer_points", "reduce_waste", "kid_friendly", "healthy", "pantry", "plan_breakfast", "plan_lunch", "plan_snacks", "breakfasts_per_week", "lunches_per_week", "snacks_per_week",
 ]
 
 

@@ -11,6 +11,18 @@ export function t(s, vars) {
   return out
 }
 
+/**
+ * Translate a whole sentence whose placeholders are React elements (bold amounts, counters...), so every
+ * language gets one grammatical sentence with its own word order. tx('You save {x}.', { x: <b>$5</b> })
+ */
+export function tx(s, nodes) {
+  const text = current === 'fr' ? (FR[s] ?? s) : s
+  return text.split(/(\{\w+\})/).map((part, i) => {
+    const m = part.match(/^\{(\w+)\}$/)
+    return m && nodes[m[1]] !== undefined ? <Fragment key={i}>{nodes[m[1]]}</Fragment> : part
+  })
+}
+
 export const getLang = () => current
 
 const Ctx = createContext({ lang: 'en', setLang: () => {} })

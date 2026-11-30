@@ -79,6 +79,9 @@ class Profile:
     plan_breakfast: bool = False
     plan_lunch: bool = False
     plan_snacks: bool = False
+    breakfasts: int = 7
+    lunches: int = 5
+    snacks: int = 7
     liked: set[int] = field(default_factory=set)  # recipe ids with a thumbs up
     disliked: set[int] = field(default_factory=set)
     never: set[int] = field(default_factory=set)  # "don't suggest this again"
@@ -419,6 +422,22 @@ def build_plan(cat: Catalog, prof: Profile, locked: dict[int, int] | None = None
 # ---------------------------------------------------------------- breakfast / lunch / snacks
 SHARES = {"dinner": 0.55, "lunch": 0.22, "breakfast": 0.15, "snack": 0.08}
 SLOT_DAYS = {"breakfast": list(range(7)), "lunch": list(range(5)), "snack": list(range(7))}
+DEFAULT_COUNT = {"breakfast": 7, "lunch": 5, "snack": 7}
+# order days are filled in: lunches prefer weekdays; the others spread across the week
+DAY_PREFERENCE = {"breakfast": [0, 3, 5, 1, 4, 6, 2], "lunch": [0, 2, 4, 1, 3, 5, 6], "snack": [0, 3, 5, 1, 4, 6, 2]}
+
+
+def slot_count(prof, slot: str) -> int:
+    return max(0, min(7, int({"breakfast": prof.breakfasts, "lunch": prof.lunches, "snack": prof.snacks}[slot])))
+
+
+def slot_days(prof, slot: str) -> list[int]:
+    return sorted(DAY_PREFERENCE[slot][:slot_count(prof, slot)])
+
+
+def slot_share(slot: str, count: int) -> float:
+    """Budget weight for a meal type, scaled by how many days it's planned."""
+    return SHARES[slot] * (1 if slot == "dinner" else count / DEFAULT_COUNT[slot])
 SLOT_RECIPES = {"breakfast": 2, "lunch": 2, "snack": 3}
 SLOT_ORDER = ["breakfast", "lunch", "snack"]
 
@@ -432,8 +451,11 @@ def plan_slot(cat: Catalog, prof: Profile, slot: str, basket: dict[int, float], 
               exclude: set[int] | None = None) -> list[PlannedMeal]:
     """Pick a small rotation of recipes for one meal type; mutates `basket` with what they need."""
     exclude = exclude or set()
-    n = SLOT_RECIPES[slot]
-    groups = [SLOT_DAYS[slot][i::n] for i in range(n)]
+    week = slot_days(prof, slot)
+    if not week:
+        return []
+    n = min(SLOT_RECIPES[slot], len(week))
+    groups = [week[i::n] for i in range(n)]
     candidates = [r for r in cat.recipes.values() if r.meal == slot and r.id not in exclude]
     chosen: list[ResolvedRecipe] = []
     out: list[PlannedMeal] = []
@@ -476,9 +498,10 @@ def build_week(cat: Catalog, prof: Profile, locked: dict[int, int] | None = None
     """Dinners plus any breakfast / lunch / snack rotations, all inside one weekly budget."""
     slots = [s for s, on in (("breakfast", prof.plan_breakfast),
                              ("lunch", prof.plan_lunch and not prof.lunch_leftovers),
-                             ("snack", prof.plan_snacks)) if on]
-    total_share = SHARES["dinner"] + sum(SHARES[s] for s in slots)
-    budgets = {k: round(prof.budget * SHARES[k] / total_share, 2) for k in ["dinner", *slots]}
+                             ("snack", prof.plan_snacks)) if on and slot_count(prof, s) > 0]
+    weights = {k: slot_share(k, slot_count(prof, k) if k != "dinner" else 0) for k in ["dinner", *slots]}
+    total_share = sum(weights.values())
+    budgets = {k: round(prof.budget * w / total_share, 2) for k, w in weights.items()}
     res = build_plan(cat, replace(prof, budget=budgets["dinner"]), locked=locked, anchors=anchors, exclude=exclude)
     basket = dict(res.basket)
     for slot in slots:

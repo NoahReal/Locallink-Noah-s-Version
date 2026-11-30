@@ -11,7 +11,7 @@ import { BrandChip, Button, Card, Chip, DealChip, Empty, ErrorBox, OriginChip, R
 import { api } from '../../lib/api'
 import { useApp, useLoad } from '../../lib/app'
 import { ALLERGEN_LABELS, CUISINE_LABELS, DAY_SHORT, label, money, weekDates } from '../../lib/format'
-import { t } from '../../lib/i18n'
+import { t, tx } from '../../lib/i18n'
 import { lastDish, TickMoney, toast } from '../../lib/motion'
 import { AnimatePresence, motion } from 'motion/react'
 
@@ -138,10 +138,9 @@ export default function Plan() {
               : t('{n} dinners, {cost}.', { n: t(WORDS[plan.meals.length] || String(plan.meals.length)), cost: money(plan.total_cost) })}
           </h1>
           <p className="mt-3 text-lg text-muted">
-            {t('You save')} <b className="text-ok"><TickMoney value={plan.savings} fromZero /></b> {t("on this week's deals")}
             {plan.over_budget
-              ? <> {t('and run')} <b className="text-danger">{money(-left)}</b> {t('over budget.')}</>
-              : <> {t('with')} <b className="text-ink">{money(left)}</b> {t('of your budget to spare.')}</>}
+              ? tx("You save {saved} on this week's deals and go {over} over budget.", { saved: <b className="text-ok"><TickMoney value={plan.savings} fromZero /></b>, over: <b className="text-danger">{money(-left)}</b> })
+              : tx("You save {saved} on this week's deals, with {left} of your budget to spare.", { saved: <b className="text-ok"><TickMoney value={plan.savings} fromZero /></b>, left: <b className="text-ink">{money(left)}</b> })}
           </p>
         </div>
         <div className="flex flex-wrap gap-2 no-print">
@@ -273,7 +272,7 @@ export default function Plan() {
             <section key={slot} className="mt-14">
               <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
                 <h2 className="font-serif text-2xl font-semibold">{t(SLOT_NAMES[slot])}</h2>
-                <span className="text-sm text-muted num">{money(plan.spend[slot] || 0)} {t('of')} {money(plan.budgets[slot] || 0)} {t('set aside')}</span>
+                <span className="text-sm text-muted num">{t('{spent} of {cap} set aside', { spent: money(plan.spend[slot] || 0), cap: money(plan.budgets[slot] || 0) })}</span>
               </div>
               <div className="stagger mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {plan.extras.filter((e) => e.slot === slot).map((e) => (
@@ -345,7 +344,7 @@ export default function Plan() {
             <ShieldCheck className="size-5 shrink-0 text-ok" />
             <p className="text-muted">
               {plan.household.allergens.length
-                ? <>{t('Every ingredient was checked against')} <b className="text-ink">{plan.household.allergens.map((a) => t(ALLERGEN_LABELS[a])).join(', ')}</b> {t('using human-verified product data.')}</>
+                ? tx('Every ingredient was checked for {allergens} using human-verified product data.', { allergens: <b className="text-ink">{plan.household.allergens.map((a) => t(ALLERGEN_LABELS[a])).join(', ')}</b> })
                 : t('No allergies on file. You can add them any time in your answers.')}
             </p>
           </div>

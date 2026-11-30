@@ -100,12 +100,14 @@ export default function List() {
                 <AnimatePresence initial={false}>
                 {g.items.filter((it) => !it.checked).map((it) => (
                   <motion.li key={it.id} layoutId={`item-${it.id}`} layout="position" exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 36 }}
-                    className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-3 sm:flex-nowrap">
+                    className={`flex flex-wrap items-center gap-3 border-t px-4 py-3 transition-colors duration-300 sm:flex-nowrap ${notified[it.id] ? 'border-danger/30 bg-danger-soft' : 'border-line'}`}>
                     <label className="flex flex-1 min-w-0 cursor-pointer items-center gap-3">
                       <input type="checkbox" checked={it.checked} onChange={() => toggle(it)} className="size-5 accent-[var(--primary)]" aria-label={`Got ${it.product.name}`} />
                       <FoodImg kind="products" k={it.product.key} category={it.product.category} group={it.product.swap_group || it.product.group} className="size-12 shrink-0" rounded="rounded-lg" />
                       <span className="min-w-0">
-                        <span className="relative block font-semibold">{it.packs > 1 ? `${it.packs} × ` : ''}{it.product.name}</span>
+                        <span className="relative block font-semibold">{it.packs > 1 ? `${it.packs} × ` : ''}{it.product.name}
+                          {notified[it.id] && <motion.span initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="ml-2 inline-flex items-center rounded-md bg-danger px-1.5 py-0.5 align-middle text-[0.7rem] font-bold text-white">{t('Store notified')}</motion.span>}
+                        </span>
                         <span className="block text-sm text-muted">
                           {it.product.pack_label}
                           {it.swapped_from && <> · swapped from {it.swapped_from}</>}
@@ -128,7 +130,6 @@ export default function List() {
                         </button>
                       </div>
                     </div>
-                    {notified[it.id] && <motion.span initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="basis-full pl-8 text-xs font-semibold text-danger sm:pl-[4.25rem]">{t('Store notified, thanks')}</motion.span>}
                   </motion.li>
                 ))}
                 </AnimatePresence>

@@ -7,7 +7,7 @@ from sqlmodel import Session, select
 
 from .models import (City, Household, MealPlan, MealPlanItem, Product, ProductTag, Recipe, RecipeFeedback,
                      ShoppingListItem, Store)
-from .planner.engine import DAY_NAMES, SHARES, SLOT_ORDER
+from .planner.engine import DAY_NAMES, SHARES, SLOT_ORDER, slot_share
 from .timeutil import iso
 
 PERSONALITIES = [
@@ -133,7 +133,9 @@ def plan_json(session: Session, plan: MealPlan, h: Household) -> dict:
 
 def slot_budgets(h: Household, total: float) -> dict[str, float]:
     """How the weekly budget is shared between meal types (mirrors planner.engine.build_week)."""
+    counts = {"breakfast": h.breakfasts_per_week, "lunch": h.lunches_per_week, "snack": h.snacks_per_week}
     slots = [s for s, on in (("breakfast", h.plan_breakfast), ("lunch", h.plan_lunch and not h.lunch_leftovers),
-                             ("snack", h.plan_snacks)) if on]
-    share = SHARES["dinner"] + sum(SHARES[s] for s in slots)
-    return {k: round(total * SHARES[k] / share, 2) for k in ["dinner", *slots]}
+                             ("snack", h.plan_snacks)) if on and counts[s] > 0]
+    weights = {k: slot_share(k, counts.get(k, 0)) for k in ["dinner", *slots]}
+    share = sum(weights.values())
+    return {k: round(total * w / share, 2) for k, w in weights.items()}

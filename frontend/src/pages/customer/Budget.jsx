@@ -94,7 +94,7 @@ export default function Budget() {
               return (
                 <div key={slot} className="rounded-xl border border-line p-4">
                   <div className="flex items-center gap-2 font-semibold"><Icon className="size-4 text-accent" />{t(SLOT_NAMES[slot])}</div>
-                  <div className="mt-2 flex items-baseline justify-between"><span className="font-serif text-2xl font-semibold num">{money(spent)}</span><span className="text-sm text-muted num">{t('of')} {money(cap)}</span></div>
+                  <div className="mt-2 flex items-baseline justify-between"><span className="font-serif text-2xl font-semibold num">{money(spent)}</span><span className="text-sm text-muted num">{t('of {x}', { x: money(cap) })}</span></div>
                   <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-2"><GrowBar pct={(spent / cap) * 100} className={spent > cap ? 'bg-danger' : 'bg-primary'} /></div>
                 </div>
               )

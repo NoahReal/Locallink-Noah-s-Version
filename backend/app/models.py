@@ -46,6 +46,9 @@ class Household(SQLModel, table=True):
     plan_breakfast: bool = False
     plan_lunch: bool = False
     plan_snacks: bool = False
+    breakfasts_per_week: int = 7  # how many days each extra meal type is planned for (used when its plan_* is on)
+    lunches_per_week: int = 5
+    snacks_per_week: int = 7
     # Q9 location
     city_id: Optional[int] = Field(default=None, foreign_key="city.id")
     store_id: Optional[int] = Field(default=None, foreign_key="store.id")

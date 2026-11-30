@@ -10,7 +10,7 @@ import { Button, Chip, ErrorBox, Spinner } from '../components/ui'
 import { api } from '../lib/api'
 import { useApp, useLoad } from '../lib/app'
 import { BANNERS, BANNER_ORDER, MARITIMES, PROVINCES, PROVINCE_ORDER, km } from '../lib/banners'
-import { t } from '../lib/i18n'
+import { t, tx } from '../lib/i18n'
 
 const KIND_ICON = { grocery: ShoppingBag, pharmacy: Pill, convenience: StoreIcon }
 const fmtKm = (d) => (d < 10 ? `${d.toFixed(1)} km` : `${Math.round(d)} km`)
@@ -221,7 +221,7 @@ export default function Stores() {
       <section className="anim-page relative mb-8 overflow-hidden border-b border-line pb-8">
         <div className="kicker">{t('The Sobeys family of stores')}</div>
         <h1 className="display mt-3 max-w-4xl text-4xl sm:text-[3.4rem] leading-[1.05]">
-          {t('Every Empire store,')} <em className="text-accent">{t('one map.')}</em>
+          {tx('Every Empire store, {em}', { em: <em className="text-accent">{t('one map.')}</em> })}
         </h1>
         <p className="mt-4 max-w-2xl text-[1.05rem] leading-relaxed text-muted">
           {t('Sobeys, Foodland, Safeway, IGA, FreshCo, Thrifty Foods, Farm Boy, Longo\'s and more, from St. John\'s to Victoria. Family Table runs at the 24 pilot stores marked FT; the rest show where it could go next.')}

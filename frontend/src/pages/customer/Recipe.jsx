@@ -45,14 +45,14 @@ export default function RecipePage() {
             <div className={`mt-4 flex items-start gap-2 rounded-xl p-4 ${verdict.ok ? 'bg-ok-soft text-ok' : 'bg-danger-soft text-danger'}`}>
               {verdict.ok ? <ShieldCheck className="size-5 shrink-0" /> : <ShieldAlert className="size-5 shrink-0" />}
               <div className="font-semibold">
-                {verdict.ok ? <>Fits your household · about {money(verdict.cost)} at your store{verdict.swaps.length > 0 && <div className="text-sm font-normal mt-1">With safe swaps: {verdict.swaps.join('; ')}</div>}</>
-                  : <>Not for your household: {verdict.why}</>}
+                {verdict.ok ? <>{t('Fits your household · about {x} at your store', { x: money(verdict.cost) })}{verdict.swaps.length > 0 && <div className="text-sm font-normal mt-1">{t('With safe swaps:')} {verdict.swaps.join('; ')}</div>}</>
+                  : <>{t('Not for your household:')} {verdict.why}</>}
               </div>
             </div>
           )}
           <div className="mt-6 grid gap-8 md:grid-cols-2">
             <div>
-              <h2 className="font-serif text-xl font-semibold mb-3">Ingredients (4 servings)</h2>
+              <h2 className="font-serif text-xl font-semibold mb-3">{t('Ingredients (4 servings)')}</h2>
               <ul className="space-y-2">
                 {ingredients.map((i) => (
                   <li key={i.id} className="flex items-center gap-3">
@@ -60,8 +60,8 @@ export default function RecipePage() {
                     <div className="min-w-0 flex-1">
                       <div className="font-semibold text-sm">{i.name}</div>
                       <div className="text-xs text-muted">
-                        {i.allergens.length ? `Contains: ${i.allergens.map((a) => ALLERGEN_LABELS[a]).join(', ')}` : 'No priority allergens'}
-                        {!i.reviewed && ' · awaiting review'}
+                        {i.allergens.length ? t('Contains: {list}', { list: i.allergens.map((a) => t(ALLERGEN_LABELS[a])).join(', ') }) : t('No priority allergens')}
+                        {!i.reviewed && ` · ${t('awaiting review')}`}
                       </div>
                     </div>
                     <OriginChip origin={i.origin} />

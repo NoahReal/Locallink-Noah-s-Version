@@ -33,7 +33,7 @@ SLOT_WORDS = {"breakfast": ("breakfast", "dejeuner", "petit-dejeuner", "petit de
               "lunch": ("lunch", "diner du midi", "dîner du midi", "boite a lunch", "midi"),
               "snack": ("snack", "collation", "goûter", "gouter")}
 SLOT_LABEL = {"en": {"breakfast": "breakfasts", "lunch": "lunches", "snack": "snacks"},
-              "fr": {"breakfast": "déjeuners", "lunch": "lunchs", "snack": "collations"}}
+              "fr": {"breakfast": "déjeuners", "lunch": "dîners", "snack": "collations"}}
 ALLERGEN_WORDS = {"peanut": ("peanut", "arachide", "cacahuete"), "tree_nut": ("tree nut", "nut", "noix"),
                   "milk": ("milk", "dairy", "lait", "laitier"), "egg": ("egg", "oeuf"), "gluten": ("gluten", "wheat", "ble"),
                   "soy": ("soy", "soja"), "fish": ("fish", "poisson"), "shellfish": ("shellfish", "crustace", "fruits de mer"),
@@ -66,12 +66,28 @@ def _money(x: float) -> str:
     return f"${x:,.2f}"
 
 
+ALLERGEN_FR = {"peanut": "arachides", "tree_nut": "noix", "milk": "lait", "egg": "œufs", "gluten": "gluten",
+               "soy": "soja", "fish": "poisson", "shellfish": "crustacés et mollusques", "sesame": "sésame", "mustard": "moutarde"}
+
+
+def _fr_money(text: str) -> str:
+    """French Canadian amounts: $1,234.50 -> 1 234,50 $."""
+    def fix(m):
+        whole, cents = m.group(1).replace(",", "\u00a0"), m.group(2)
+        return f"{whole},{cents}\u00a0$"
+    return re.sub(r"\$([\d,]+)\.(\d{2})", fix, text)
+
+
 class Assistant:
     def __init__(self, session: Session, h: Household, lang: str = "en"):
         self.s, self.h, self.fr = session, h, lang == "fr"
 
     def t(self, en: str, fr: str) -> str:
-        return fr if self.fr else en
+        return _fr_money(fr) if self.fr else en
+
+    def allergen_names(self, keys) -> str:
+        keys = sorted(keys)
+        return ", ".join(ALLERGEN_FR.get(a, a) for a in keys) if self.fr else ", ".join(a.replace("_", " ") for a in keys)
 
     def day_name(self, d: int) -> str:
         return DAY_FR[d] if self.fr else DAY_NAMES[d]
@@ -116,7 +132,7 @@ class Assistant:
                                                     MealPlanItem.day == d)).first()
         if not it:
             return self.say(self.t(f"No dinner planned for {self.day_name(d)}. Your week covers {self.h.dinners_per_week} dinners.",
-                                   f"Aucun souper prévu {self.day_name(d)}."))
+                                   f"Aucun souper n'est prévu {self.day_name(d)}."))
         r = self.s.get(Recipe, it.recipe_id)
         import json
         why = "; ".join(x["text"] for x in json.loads(it.reasons)[:3])
@@ -144,9 +160,9 @@ class Assistant:
             f"This week is {_money(data['total_cost'])} of your {_money(data['budget'])} budget, "
             + (f"{_money(left)} to spare." if left >= 0 else f"{_money(-left)} over.")
             + f" You're saving {_money(data['savings'])} on deals. By meal: {parts}.",
-            f"Cette semaine : {_money(data['total_cost'])} sur {_money(data['budget'])}, "
-            + (f"il reste {_money(left)}." if left >= 0 else f"{_money(-left)} de trop.")
-            + f" Économies : {_money(data['savings'])}. Par repas : {parts}.")
+            f"Cette semaine coûte {_money(data['total_cost'])} sur un budget de {_money(data['budget'])} : "
+            + (f"il vous reste {_money(left)}." if left >= 0 else f"vous dépassez de {_money(-left)}.")
+            + f" Les aubaines vous font économiser {_money(data['savings'])}. Par repas : {parts}.")
         acts = [{"label": self.t("Open budgeting", "Voir le budget"), "to": "/budget"}]
         if left < 0:
             acts.insert(0, {"label": self.t("Make it cheaper", "Réduire le coût"), "do": "save_max"})
@@ -234,14 +250,14 @@ class Assistant:
             prof = profile_of(self.h, self.s)
             prof.allergens = set(targets)
             rr, why = resolve(cat.recipes[recipe.id], cat, prof)
-            names = ", ".join(a.replace("_", " ") for a in sorted(targets))
+            names = self.allergen_names(targets)
             if rr:
                 swaps = f" (with safe swaps: {'; '.join(f'{a.name} for {b.name}' for a, b, _ in rr.swaps)})" if rr.swaps else ""
                 msg = self.t(f"Yes: {recipe.title} can be made free of {names} using verified product data{swaps}. Always check the label too.",
                              f"Oui : {recipe.title} peut être préparé sans {names}{swaps}. Vérifiez toujours l'étiquette.")
             else:
                 msg = self.t(f"Not as planned: {recipe.title} {why}, and there's no verified safe swap at your store.",
-                             f"Non : {recipe.title} {why}, sans substitut vérifié disponible.")
+                             f"Non : {recipe.title} ne convient pas à votre foyer, et aucun substitut vérifié n'est disponible.")
             return self.say(msg, [{"label": self.t("See the recipe", "Voir la recette"), "to": f"/recipe/{recipe.id}"}])
         product = self._match(Product, "name", text)
         if product:
@@ -251,8 +267,8 @@ class Assistant:
                                        f"{product.name} attend une vérification humaine; je l'exclus des plans."))
             has = {t.tag for t in tags} & set(targets)
             return self.say(self.t(f"{product.name} {'contains ' + ', '.join(sorted(has)) if has else 'has none of: ' + ', '.join(sorted(targets))} (verified data). Always read the label.",
-                                   f"{product.name} {'contient ' + ', '.join(sorted(has)) if has else 'ne contient pas : ' + ', '.join(sorted(targets))}. Lisez toujours l'étiquette."))
-        names = ", ".join(a.replace("_", " ") for a in sorted(self.h.allergen_set() or targets))
+                                   f"{product.name} {'contient : ' + self.allergen_names(has) if has else 'ne contient aucun de ces allergènes : ' + self.allergen_names(targets)} (données vérifiées). Lisez toujours l'étiquette."))
+        names = self.allergen_names(self.h.allergen_set() or targets)
         return self.say(self.t(f"Every meal in your plan was checked against {names} using human-verified product data. Name a dish or product and I'll check it.",
                                f"Chaque repas a été vérifié pour : {names}. Nommez un plat ou un produit et je le vérifie."))
 
@@ -284,6 +300,9 @@ class Assistant:
         if action.startswith("enable:"):
             slot = action.split(":")[1]
             setattr(self.h, {"breakfast": "plan_breakfast", "lunch": "plan_lunch", "snack": "plan_snacks"}[slot], True)
+            count_field = {"breakfast": "breakfasts_per_week", "lunch": "lunches_per_week", "snack": "snacks_per_week"}[slot]
+            if not getattr(self.h, count_field):
+                setattr(self.h, count_field, {"breakfast": 7, "lunch": 5, "snack": 7}[slot])
             if slot == "lunch":
                 self.h.lunch_leftovers = False
             self.s.add(self.h)
@@ -353,5 +372,5 @@ class Assistant:
         return self.say(self.t(
             "I can help with your week: ask what's for a day, swap a dinner, check your budget, check a dish for an allergy, "
             "find deals or markdowns, or add breakfasts, lunches and snacks.",
-            "Je peux vous aider : demandez le menu d'un jour, changez un souper, vérifiez votre budget ou une allergie, "
-            "trouvez des aubaines, ou ajoutez déjeuners, lunchs et collations."), self.suggestions())
+            "Je peux vous aider : demandez le menu d'un jour, remplacez un souper, vérifiez votre budget ou une allergie, "
+            "trouvez des aubaines, ou ajoutez les déjeuners, les dîners et les collations."), self.suggestions())

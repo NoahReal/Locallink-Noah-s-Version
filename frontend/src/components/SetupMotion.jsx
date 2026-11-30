@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { ALLERGEN_LABELS } from '../lib/format'
+import { ALLERGEN_LABELS, money0 } from '../lib/format'
 import { t } from '../lib/i18n'
 
 /** A checkmark that draws itself. */
@@ -13,12 +13,13 @@ export function AnimatedCheck({ className = 'size-3.5' }) {
 }
 
 /** Odometer-style number: each digit rolls to its new value. */
-export function RollingNumber({ value, prefix = '$', className = '' }) {
+export function RollingNumber({ value, className = '' }) {
   const reduce = useReducedMotion()
   const digits = String(Math.round(value)).split('')
+  const fr = typeof document !== 'undefined' && document.documentElement.lang === 'fr'
   return (
-    <span className={`inline-flex items-baseline ${className}`} aria-label={`${prefix}${Math.round(value)}`}>
-      <span aria-hidden>{prefix}</span>
+    <span className={`inline-flex items-baseline ${className}`} aria-label={money0(value)}>
+      {!fr && <span aria-hidden>$</span>}
       {digits.map((d, i) => (
         <span key={digits.length - i} aria-hidden className="relative inline-block h-[1em] w-[0.6em] overflow-hidden leading-none tabular-nums">
           <motion.span className="absolute inset-x-0 top-0 flex flex-col items-center" animate={{ y: `${-Number(d)}em` }} initial={false}
@@ -27,6 +28,7 @@ export function RollingNumber({ value, prefix = '$', className = '' }) {
           </motion.span>
         </span>
       ))}
+      {fr && <span aria-hidden className="ml-[0.2em]">$</span>}
     </span>
   )
 }
@@ -141,7 +143,7 @@ export function TableSketch({ h, store, answered }) {
             transition={{ duration: 0.9 }} style={{ originX: '300px', originY: '20px' }}>
             <path d="M300 20 L300 32" stroke="#8a5a2c" strokeWidth="1" />
             <rect x="272" y="32" width="58" height="22" rx="5" fill="#fffaf0" stroke="var(--accent)" strokeWidth="1.2" />
-            <text x="301" y="47" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--accent)" fontFamily="DM Sans, sans-serif">${Math.round(h.budget_weekly)}</text>
+            <text x="301" y="47" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--accent)" fontFamily="DM Sans, sans-serif">{money0(h.budget_weekly)}</text>
           </motion.g>
         )}
       </AnimatePresence>

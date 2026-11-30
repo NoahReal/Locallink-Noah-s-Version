@@ -11,7 +11,7 @@ export default function AnswersStrip() {
   const h = res.data
   if (!h) return null
   const people = t(h.adults !== 1 ? '{n} adults' : '{n} adult', { n: h.adults }) + (h.kids ? ', ' + t(h.kids !== 1 ? '{n} kids' : '{n} kid', { n: h.kids }) : '')
-  const meals = [t('{n} dinners', { n: h.dinners_per_week }), h.plan_breakfast && t('breakfasts'), h.plan_lunch && t('lunches'), h.plan_snacks && t('snacks')].filter(Boolean).join(', ')
+  const meals = [h.plan_breakfast && t('{n} breakfasts', { n: h.breakfasts_per_week }), h.plan_lunch && t('{n} lunches', { n: h.lunches_per_week }), t('{n} dinners', { n: h.dinners_per_week }), h.plan_snacks && t('{n} snacks', { n: h.snacks_per_week })].filter(Boolean).join(', ')
   const items = [
     [0, t('Household'), people],
     [1, t('Budget'), `${money0(h.budget_weekly)} ${t('a week')}`],

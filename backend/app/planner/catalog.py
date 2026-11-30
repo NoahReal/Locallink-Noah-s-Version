@@ -89,6 +89,7 @@ def profile_of(h: Household, session: Session | None = None) -> Profile:
         prefer_local=h.prefer_local, prefer_points=h.prefer_points, reduce_waste=h.reduce_waste,
         kid_friendly=h.kid_friendly, healthy=h.healthy, pantry=h.pantry_set(),
         plan_breakfast=h.plan_breakfast, plan_lunch=h.plan_lunch, plan_snacks=h.plan_snacks,
+        breakfasts=h.breakfasts_per_week, lunches=h.lunches_per_week, snacks=h.snacks_per_week,
         liked=liked, disliked=disliked, never=never,
     )
 
