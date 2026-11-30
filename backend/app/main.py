@@ -41,7 +41,12 @@ def _schema_outdated() -> bool:
         have = {c["name"] for c in insp.get_columns(table.name)}
         if any(c.name not in have for c in table.columns):
             return True
-    return False
+    # the recipe library grew: rebuild the demo data so the new recipes (and their plans) appear
+    from sqlalchemy import text
+    from .seed.data import MORE_RECIPES, RECIPES
+    with engine.connect() as c:
+        n = c.execute(text("select count(*) from recipe")).scalar() or 0
+    return n < len(RECIPES) + len(MORE_RECIPES)
 
 
 @asynccontextmanager

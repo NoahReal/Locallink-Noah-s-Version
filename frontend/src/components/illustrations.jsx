@@ -1,3 +1,5 @@
+import { EXTRA_DISH } from './dishes_extra'
+
 /**
  * Hand-built SVG food illustrations (outlined, flat colour, friendly). Every recipe is composed
  * from a vessel (plate, bowl, pan, board...) plus the foods in it, so the art always matches the dish
@@ -362,6 +364,8 @@ const DISH = {
 }
 
 // toppings that sit on a bowl surface (cx 160, cy ~112)
+Object.assign(DISH, EXTRA_DISH)
+
 function Toppings({ items }) {
   const spots = [[118, 110], [146, 104], [176, 108], [204, 112], [132, 122], [190, 124]]
   return items.flatMap((t, i) => {

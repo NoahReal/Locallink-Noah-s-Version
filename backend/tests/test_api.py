@@ -74,7 +74,7 @@ def test_recipe_browser_flags_unsafe_recipes():
     with TestClient(app) as c:
         c.post("/api/auth/guest")
         data = c.get("/api/recipes").json()
-        assert len([r for r in data["recipes"] if r["meal"] == "dinner"]) == 38
+        assert len([r for r in data["recipes"] if r["meal"] == "dinner"]) >= 100
         assert {r["meal"] for r in data["recipes"]} == {"dinner", "breakfast", "lunch", "snack"}
         peanut = next(r for r in data["recipes"] if r["key"] == "peanut_noodles")
         # peanut butter is swapped for sunflower butter, so it still fits, with the swap shown

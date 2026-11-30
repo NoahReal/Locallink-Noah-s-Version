@@ -453,3 +453,9 @@ HOME_ITEMS = {
                "Frozen Dumplings", "Ice Cream", "Frozen Waffles", "Frozen Shrimp", "Ground Beef (frozen)",
                "Chicken Breasts (frozen)"],
 }
+
+
+# A much larger library, kept in its own file. Drop the trailing illustration spec here.
+from .recipes_extra import EXTRA_RECIPES  # noqa: E402
+
+MORE_RECIPES += [r[:12] for r in EXTRA_RECIPES]
