@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -17,7 +18,7 @@ from ..models import (City, Deal, Household, MealPlan, MealPlanItem, MissingRepo
                       RecipeIngredient, ShoppingListItem, Store, User)
 from ..planner.catalog import active_deals, generate_for_household, load_catalog, profile_of
 from ..planner.engine import portion_cost, product_ok, resolve, substitutes
-from ..seed.data import ALLERGENS, CUISINES, DIETS, PANTRY_STAPLES
+from ..seed.data import ALLERGENS, CUISINES, DIETS, HOME_ITEMS, PANTRY_STAPLES
 from ..serialize import household_json, personality, plan_json, product_json, recipe_json, store_json, tags_by_product
 from ..timeutil import iso
 
@@ -52,12 +53,29 @@ def _current_plan(session: Session, h: Household) -> MealPlan | None:
 
 
 # ------------------------------------------------------------------ meta / search
+def _slug(name: str) -> str:
+    return "home_" + re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+
+
+def pantry_catalog(session: Session) -> list[dict]:
+    """Everything a household can mark as 'already at home': every store product plus common household items."""
+    out, seen = [], set()
+    for p in session.exec(select(Product).order_by(Product.category, Product.name)).all():
+        out.append({"key": p.key, "name": p.name, "group": p.category, "product": True})
+        seen.add(p.name.lower())
+    for group, names in HOME_ITEMS.items():
+        for n in names:
+            if n.lower() not in seen:
+                out.append({"key": _slug(n), "name": n, "group": group, "product": False})
+    return out
+
+
 @router.get("/meta")
-def meta():
-    products = PANTRY_STAPLES
+def meta(session: Session = Depends(get_session)):
     return {
         "app_name": APP_NAME, "allergens": ALLERGENS, "diets": DIETS, "cuisines": CUISINES,
-        "pantry_staples": products, "ai_enabled": AI_ENABLED, "aisles": AISLES,
+        "pantry_staples": PANTRY_STAPLES, "pantry_catalog": pantry_catalog(session),
+        "ai_enabled": AI_ENABLED, "aisles": AISLES,
     }
 
 
@@ -138,6 +156,10 @@ def put_household(body: dict[str, Any], user: User = Depends(customer), session:
                 raise HTTPException(400, "Unknown store")
             h.city_id = st.city_id
         setattr(h, k, v)
+    if "pantry" in body:
+        known = {x["key"] for x in pantry_catalog(session)}
+        keep = sorted(k for k in h.pantry_set() if k in known)[:400]
+        h.pantry = ",".join(keep)
     if h.allergens:
         bad = h.allergen_set() - set(ALLERGENS)
         if bad:

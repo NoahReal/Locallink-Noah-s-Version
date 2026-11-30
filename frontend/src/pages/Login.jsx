@@ -18,6 +18,7 @@ export default function Login() {
   const loc = useLocation()
   const demo = useLoad(() => api('/auth/demo-accounts'), [])
   const [mode, setMode] = useState('login')
+  const expired = new URLSearchParams(loc.search).has('expired')
   const [form, setForm] = useState({ name: '', email: '', password: '' })
   const [err, setErr] = useState(null)
   const [busy, setBusy] = useState(null)
@@ -49,6 +50,11 @@ export default function Login() {
 
   return (
     <div>
+    {expired && (
+      <div role="status" className="anim-fade mb-6 rounded-xl border border-gold/40 bg-gold-soft px-4 py-3 text-sm text-gold">
+        {t('Your session ended because the demo restarted. Pick an account below or continue as a guest to carry on.')}
+      </div>
+    )}
     {/* fastest way in: no account, no typing */}
     <section className="mb-10 grid gap-6 rounded-2xl bg-primary p-6 text-surface sm:p-8 lg:grid-cols-[1.3fr_1fr] lg:items-center">
       <div>

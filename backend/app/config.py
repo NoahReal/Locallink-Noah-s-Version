@@ -6,9 +6,26 @@ from pathlib import Path
 APP_NAME = os.getenv("APP_NAME", "Family Table")
 BASE_DIR = Path(__file__).resolve().parent.parent
 DB_PATH = Path(os.getenv("DB_PATH", BASE_DIR / "demo.db"))
-# Never fall back to a secret that's written in the public repo: without JWT_SECRET, each server start
-# generates its own (sessions then reset on restart, which is fine for a demo).
-JWT_SECRET = os.getenv("JWT_SECRET") or secrets.token_urlsafe(48)
+
+
+def _local_secret() -> str:
+    """Without JWT_SECRET, keep a random secret in a private file next to the database, so restarting the
+    server doesn't sign everyone out. Never a secret written in the public repo."""
+    path = DB_PATH.parent / ".jwt_secret"
+    try:
+        if path.exists():
+            value = path.read_text().strip()
+            if len(value) >= 32:
+                return value
+        value = secrets.token_urlsafe(48)
+        path.write_text(value)
+        path.chmod(0o600)
+        return value
+    except OSError:
+        return secrets.token_urlsafe(48)
+
+
+JWT_SECRET = os.getenv("JWT_SECRET") or _local_secret()
 JWT_SECRET_FROM_ENV = bool(os.getenv("JWT_SECRET"))
 JWT_TTL_HOURS = 12
 COOKIE_NAME = "ft_session"

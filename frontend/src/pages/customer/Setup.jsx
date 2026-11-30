@@ -10,6 +10,7 @@ import { api } from '../../lib/api'
 import { useApp } from '../../lib/app'
 import { ALLERGEN_LABELS, CUISINE_LABELS, DIET_LABELS, label, money, money0 } from '../../lib/format'
 import { t } from '../../lib/i18n'
+import PantryPicker from '../../components/PantryPicker'
 
 const STEPS = [
   { key: 'table', kicker: 'Your household', title: 'Who are you cooking for?', sub: 'We size every recipe and every pack to your table.', side: 'Household', required: true },
@@ -303,6 +304,7 @@ export default function Setup() {
                 <div className="font-serif text-xl font-semibold">{t("Already in the cupboard?")}</div>
                 <div className="text-sm text-muted mb-3">{t("We won't put these on your list.")}</div>
                 <Pick options={meta.pantry_staples} selected={h.pantry} onToggle={(v) => toggleIn('pantry', v)} />
+                {meta.pantry_catalog && <PantryPicker catalog={meta.pantry_catalog} selected={h.pantry} hide={meta.pantry_staples} onToggle={(v) => toggleIn('pantry', v)} />}
               </div>
             </div>
           )}

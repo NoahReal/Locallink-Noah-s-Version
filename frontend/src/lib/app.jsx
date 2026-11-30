@@ -33,6 +33,20 @@ export function AppProvider({ children }) {
   }, [])
 
   useEffect(() => { refresh(); api('/meta').then(setMeta).catch(() => {}) }, [refresh])
+  // If the server no longer accepts the session, go to sign-in with a friendly note instead of a dead end.
+  useEffect(() => {
+    const onExpired = () => {
+      setMe((cur) => {
+        if (cur && !window.location.pathname.startsWith('/login')) {
+          const next = encodeURIComponent(window.location.pathname)
+          window.location.assign(`/login?expired=1&next=${next}`)
+        }
+        return null
+      })
+    }
+    window.addEventListener('session-expired', onExpired)
+    return () => window.removeEventListener('session-expired', onExpired)
+  }, [])
 
   const login = async (email, password) => {
     const m = await api('/auth/login', { method: 'POST', body: { email, password } })

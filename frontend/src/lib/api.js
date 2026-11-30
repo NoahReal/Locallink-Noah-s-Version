@@ -9,6 +9,8 @@ export async function api(path, { method = 'GET', body, text } = {}) {
   const res = await fetch(`/api${path}`, opts)
   const data = res.headers.get('content-type')?.includes('json') ? await res.json() : null
   if (!res.ok) {
+    // A signed-in session stopped working (server restarted or the demo reset): let the app recover.
+    if (res.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new CustomEvent('session-expired'))
     const msg = typeof data?.detail === 'string' ? data.detail : `Something went wrong (${res.status})`
     throw new ApiError(res.status, msg)
   }
