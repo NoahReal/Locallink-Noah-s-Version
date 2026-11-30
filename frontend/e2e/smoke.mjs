@@ -82,6 +82,17 @@ try {
     check(extra <= 0, `no horizontal scroll at 390px on ${path}`)
   }
 
+  // Store locator: the Empire directory loads, filters and opens a store
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto(BASE + '/stores')
+  await page.getByRole('heading', { name: /Every Empire store/ }).waitFor()
+  check(await page.locator('.lc, .lp').count() > 0, 'store map shows clusters or pins')
+  await page.getByRole('button', { name: /^Safeway/ }).click()
+  await page.getByPlaceholder('Town, store or province').fill('Halifax')
+  await page.locator('aside li button').first().click()
+  await page.getByRole('link', { name: 'Directions' }).waitFor()
+  check(true, 'store search and drawer work')
+
   // API docs still served
   const docs = await page.request.get(BASE + '/docs')
   check(docs.ok(), '/docs is served')

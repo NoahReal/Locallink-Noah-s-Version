@@ -86,6 +86,20 @@ To refresh the city photos:
 cd backend && python -m app.seed.fetch_images --only cities
 ```
 
+## Store locator data
+
+The Stores page maps every Empire banner (Sobeys, Foodland, Safeway, IGA, FreshCo, Thrifty Foods, Farm Boy, Longo's,
+Marché Tradition, Lawtons Drugs, Needs) from `frontend/public/data/empire-stores.json`. The committed file is an
+**approximate** directory: real towns and rough per-province banner counts, with positions placed near town centres
+(`python scripts/build_store_directory.py`). To swap in exact locations from OpenStreetMap, run this from a machine
+that can reach overpass-api.de (the page then credits OpenStreetMap and drops the "approximate" notes):
+
+```bash
+python scripts/fetch_empire_stores_osm.py
+```
+
+The 24 pilot stores (with deals) still come from the API and show as "FT" pins.
+
 ## Browser smoke test
 
 With the backend running (it also serves the built frontend), run:
