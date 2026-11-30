@@ -4,7 +4,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { CityArt } from '../components/illustrations'
+import CityPhoto, { useCityPhotos } from '../components/CityPhoto'
 import LocatorMap from '../components/LocatorMap'
 import { Button, Chip, ErrorBox, Spinner } from '../components/ui'
 import { api } from '../lib/api'
@@ -91,10 +91,79 @@ function BannerDot({ banner, className = 'size-2.5' }) {
   return <span className={`inline-block shrink-0 rounded-full ${className}`} style={{ background: BANNERS[banner]?.color || 'var(--primary)' }} aria-hidden />
 }
 
+/** Every town with at least one Empire store, grouped by province, each with its photo. */
+function TownsSection({ stores, photos, onPick }) {
+  const [prov, setProv] = useState('all')
+  const [q, setQ] = useState('')
+  const [limit, setLimit] = useState(24)
+  const towns = useMemo(() => {
+    const m = new Map()
+    for (const s of stores) {
+      if (!s.city) continue
+      const key = `${s.city}|${s.province}`
+      const x = m.get(key) || { city: s.city, prov: s.province, n: 0, banners: {}, pts: [] }
+      x.n++; x.banners[s.banner] = (x.banners[s.banner] || 0) + 1; x.pts.push([s.lat, s.lng])
+      m.set(key, x)
+    }
+    return [...m.values()].sort((a, b) => b.n - a.n || a.city.localeCompare(b.city))
+  }, [stores])
+  const provs = PROVINCE_ORDER.filter((p) => towns.some((x) => x.prov === p))
+  const needle = q.trim().toLowerCase()
+  const shown = towns.filter((x) => (prov === 'all' || x.prov === prov) && (!needle || x.city.toLowerCase().includes(needle)))
+  useEffect(() => setLimit(24), [prov, needle])
+  return (
+    <section className="mt-16">
+      <Reveal>
+        <div className="kicker">{t('Where Empire operates')}</div>
+        <h2 className="display mt-2 text-3xl sm:text-4xl">{t('{n} towns and cities with an Empire store.', { n: towns.length })}</h2>
+        <p className="mt-3 max-w-2xl text-muted">{t('Pick a town to see its stores on the map.')}</p>
+      </Reveal>
+      <div className="mt-6 flex flex-wrap items-center gap-2">
+        <label className="flex h-10 items-center gap-2 rounded-lg border border-line-strong bg-surface px-3">
+          <Search className="size-4 text-muted" aria-hidden />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Find a town')} aria-label={t('Find a town')} className="w-40 bg-transparent outline-none" />
+        </label>
+        <button onClick={() => setProv('all')} aria-pressed={prov === 'all'} className={`rounded-full px-3 py-1.5 text-sm font-semibold ${prov === 'all' ? 'bg-primary text-surface' : 'bg-surface-2 text-muted hover:text-ink'}`}>{t('All provinces')}</button>
+        {provs.map((p) => (
+          <button key={p} onClick={() => setProv(p)} aria-pressed={prov === p} title={t(PROVINCES[p])}
+            className={`rounded-full px-3 py-1.5 text-sm font-semibold ${prov === p ? 'bg-primary text-surface' : 'bg-surface-2 text-muted hover:text-ink'}`}>{p}</button>
+        ))}
+      </div>
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {shown.slice(0, limit).map((x, i) => (
+          <Reveal key={`${x.city}|${x.prov}`} delay={(i % 4) * 50}>
+            <button onClick={() => onPick(x.pts)} className="card lift group block w-full overflow-hidden text-left">
+              <div className="h-28 overflow-hidden"><CityPhoto city={x.city} prov={x.prov} photos={photos} className="h-full w-full" imgClassName="transition duration-500 group-hover:scale-105" /></div>
+              <div className="p-3">
+                <div className="truncate font-serif text-lg font-semibold leading-tight">{x.city}</div>
+                <div className="text-xs text-muted">{x.prov} · {t(x.n === 1 ? '{n} store' : '{n} stores', { n: x.n })}</div>
+                <div className="mt-2 flex flex-wrap gap-1">
+                  {BANNER_ORDER.filter((b) => x.banners[b]).slice(0, 4).map((b) => (
+                    <span key={b} className="inline-flex items-center gap-1 rounded bg-surface-2 px-1.5 py-0.5 text-[0.68rem] font-semibold text-muted">
+                      <span className="size-1.5 rounded-full" style={{ background: BANNERS[b].color }} />{BANNERS[b].name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </button>
+          </Reveal>
+        ))}
+      </div>
+      {!shown.length && <p className="mt-6 text-muted">{t('No town matches that search.')}</p>}
+      {shown.length > limit && (
+        <div className="mt-6 flex justify-center">
+          <Button variant="ghost" onClick={() => setLimit((l) => l + 24)}>{t('Show more towns ({n} more)', { n: shown.length - limit })}</Button>
+        </div>
+      )}
+    </section>
+  )
+}
+
 export default function Stores() {
   const { me } = useApp()
   const [params, setParams] = useSearchParams()
   const dir = useDirectory()
+  const photos = useCityPhotos()
   const cities = useLoad(() => api('/cities'), [])
   const pilotRes = useLoad(() => api('/stores'), [])
   const household = useLoad(() => (me?.role === 'customer' ? api('/household') : Promise.resolve(null)), [me?.role])
@@ -485,7 +554,7 @@ export default function Stores() {
               <Reveal key={c.id} delay={(i % 4) * 60}>
                 <button onClick={() => { setTab('pilot'); setTarget({ bounds: list.map((p) => [p.lat, p.lng]), maxZoom: 13 }); mapRef.current?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' }) }}
                   className="card lift group block w-full overflow-hidden text-left">
-                  <div className="h-24 overflow-hidden"><CityArt k={c.name} className="h-full w-full transition duration-500 group-hover:scale-105" /></div>
+                  <div className="h-28 overflow-hidden"><CityPhoto city={c.name.replace(' (Cape Breton)', '')} prov={c.province} photos={photos} className="h-full w-full" imgClassName="transition duration-500 group-hover:scale-105" /></div>
                   <div className="p-3">
                     <div className="font-serif text-lg font-semibold leading-tight">{c.name}</div>
                     <div className="text-xs text-muted">{c.province} · {t(list.length === 1 ? '{n} pilot store' : '{n} pilot stores', { n: list.length })}</div>
@@ -497,7 +566,11 @@ export default function Stores() {
         </div>
       </section>
 
+      {/* ---------- every town with an Empire store ---------- */}
+      <TownsSection stores={all} photos={photos} onPick={(pts) => { setTab('view'); setTarget({ bounds: pts, maxZoom: 13 }); mapRef.current?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' }) }} />
+
       <p className="mt-10 text-xs text-muted">
+        {t('Town photos from Wikipedia and Wikimedia Commons; photographers and licences are listed on the Credits page.')}{' '}
         {dir.approximate
           ? t('Store directory: an approximate prototype dataset (real towns, approximate positions). Pilot stores and all deals are synthetic. Maps © OpenStreetMap contributors.')
           : t('Store locations © OpenStreetMap contributors (ODbL). Pilot stores and all deals are synthetic.')}
