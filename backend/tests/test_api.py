@@ -151,3 +151,20 @@ def test_french_data_on_request():
         assert all("$" not in r["text"] or "\u00a0$" in r["text"] for r in m_fr["reasons"])
         # English is untouched, and the session cookie survives the French rewrite
         assert c.get("/api/plans/current").json()["meals"][0]["recipe"]["title"] == m_en["recipe"]["title"]
+
+
+def test_demo_signin_stores_no_email_or_password():
+    from sqlmodel import Session, select
+
+    from app.db import engine
+    from app.models import User
+    seed(n_synthetic=10)
+    with TestClient(app) as c:
+        me = c.post("/api/auth/demo-signin", json={"name": "  Sam  "}).json()
+        assert me["name"] == "Sam" and me["guest"] and not me["example"] and not me["onboarded"]
+        # the request body has no email or password field, and the account can't be signed into again
+        with Session(engine) as s:
+            u = s.exec(select(User).where(User.id == me["id"])).one()
+            assert u.email.endswith("@guest.invalid") and u.password_hash == "!"
+        assert c.get("/api/auth/me").json()["id"] == me["id"]
+        assert c.post("/api/auth/register", json={"name": "x", "email": "a@b.ca", "password": "12345678"}).status_code in (404, 405)

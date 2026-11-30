@@ -6,23 +6,23 @@ import NavBar from './components/NavBar'
 import { Spinner } from './components/ui'
 import { APP_BYLINE, APP_NAME, PROTOTYPE_NOTE } from './config'
 import { homeFor, useApp } from './lib/app'
-import Credits from './pages/Credits'
-import Budget from './pages/customer/Budget'
-import Deals from './pages/customer/Deals'
-import List from './pages/customer/List'
 import Plan from './pages/customer/Plan'
-import RecipePage from './pages/customer/Recipe'
-import Recipes from './pages/customer/Recipes'
-import Setup from './pages/customer/Setup'
-import Tonight from './pages/customer/Tonight'
-import Voila from './pages/customer/Voila'
 import Landing from './pages/Landing'
-import Login from './pages/Login'
-import Start from './pages/Start'
-import Stores from './pages/Stores'
 import { t } from './lib/i18n'
 import { Toaster, useViewTransitions } from './lib/motion'
 
+const Credits = lazy(() => import('./pages/Credits'))
+const Budget = lazy(() => import('./pages/customer/Budget'))
+const Deals = lazy(() => import('./pages/customer/Deals'))
+const List = lazy(() => import('./pages/customer/List'))
+const RecipePage = lazy(() => import('./pages/customer/Recipe'))
+const Recipes = lazy(() => import('./pages/customer/Recipes'))
+const Setup = lazy(() => import('./pages/customer/Setup'))
+const Tonight = lazy(() => import('./pages/customer/Tonight'))
+const Voila = lazy(() => import('./pages/customer/Voila'))
+const Start = lazy(() => import('./pages/Start'))
+const Stores = lazy(() => import('./pages/Stores'))
+const Login = lazy(() => import('./pages/Login'))
 const AdminDashboard = lazy(() => import('./pages/admin/Dashboard'))
 const AdminDeals = lazy(() => import('./pages/admin/Deals'))
 const AdminProducts = lazy(() => import('./pages/admin/Products'))

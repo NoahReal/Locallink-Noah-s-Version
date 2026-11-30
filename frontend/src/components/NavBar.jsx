@@ -102,7 +102,7 @@ export default function NavBar() {
                 <div role="menu" className="card anim-pop absolute right-0 mt-2 w-[min(20rem,calc(100vw-1.5rem))] p-2">
                   <div className="px-3 py-2">
                     <div className="font-serif text-lg font-semibold">{me.name}</div>
-                    <div className="text-sm text-muted">{me.email} · {me.role}</div>
+                    <div className="text-sm text-muted">{me.guest ? t('Demo account, nothing saved') : `${me.email} · ${me.role}`}</div>
                   </div>
                   <div className="rule my-1" />
                   {me.role === 'customer' && (

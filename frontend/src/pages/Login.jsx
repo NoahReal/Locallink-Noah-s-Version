@@ -1,4 +1,4 @@
-import { ArrowRight, HeartHandshake, Loader2, PlayCircle, Store, User } from 'lucide-react'
+import { ArrowRight, HeartHandshake, Loader2, PlayCircle, ShieldCheck, Store, User } from 'lucide-react'
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useStartTour } from '../components/DemoTour'
@@ -12,12 +12,11 @@ const ROLE_ICON = { customer: User, teammate: HeartHandshake, admin: Store }
 const ROLE_TITLE = { customer: 'Shopper accounts', teammate: 'Store teammate', admin: 'Head office admin' }
 
 export default function Login() {
-  const { login, refresh, guest } = useApp()
+  const { login, guest, demoSignIn } = useApp()
   const tour = useStartTour()
   const nav = useNavigate()
   const loc = useLocation()
   const demo = useLoad(() => api('/auth/demo-accounts'), [])
-  const [mode, setMode] = useState('login')
   const expired = new URLSearchParams(loc.search).has('expired')
   const [form, setForm] = useState({ name: '', email: '', password: '' })
   const [err, setErr] = useState(null)
@@ -25,13 +24,18 @@ export default function Login() {
 
   const done = (m) => nav(loc.state?.from && m.role === 'customer' ? loc.state.from : homeFor(m), { replace: true })
 
+  // Demo sign-in: any email and password work, and neither leaves the browser. Only a demo persona's
+  // published email and password (listed on the right) sign in to that persona.
   const submit = async (e) => {
     e.preventDefault(); setErr(null); setBusy('form')
     try {
-      if (mode === 'login') done(await login(form.email, form.password))
+      const email = form.email.trim().toLowerCase()
+      const persona = (demo.data || []).find((a) => a.email === email && a.password === form.password)
+      if (persona) done(await login(persona.email, persona.password))
       else {
-        await api('/auth/register', { method: 'POST', body: form })
-        await refresh(); nav('/setup', { replace: true })
+        await demoSignIn(form.name)
+        setForm({ name: '', email: '', password: '' })
+        nav('/setup', { replace: true })
       }
     } catch (e2) { setErr(e2) } finally { setBusy(null) }
   }
@@ -64,38 +68,37 @@ export default function Login() {
       </div>
       <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
         <button onClick={tour.start} disabled={tour.busy || !!busy}
-          className="inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-6 text-lg font-semibold text-white hover:bg-accent-strong disabled:opacity-60">
-          {tour.busy ? <Loader2 className="size-5 animate-spin" /> : <PlayCircle className="size-5" />} Take the 2-minute tour
+          className="inline-flex h-14 sm:flex-1 lg:flex-none items-center justify-center gap-2 rounded-lg bg-accent px-6 text-lg font-semibold text-white hover:bg-accent-strong disabled:opacity-60">
+          {tour.busy ? <Loader2 className="size-5 animate-spin" /> : <PlayCircle className="size-5" />} {t('Take the 2-minute tour')}
         </button>
         <button onClick={asGuest} disabled={tour.busy || !!busy}
-          className="inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-lg border border-white/30 px-6 text-lg font-semibold hover:bg-white/10 disabled:opacity-60">
-          {busy === 'guest' ? <Loader2 className="size-5 animate-spin" /> : <ArrowRight className="size-5" />} Continue as guest
+          className="inline-flex h-14 sm:flex-1 lg:flex-none items-center justify-center gap-2 rounded-lg border border-white/30 px-6 text-lg font-semibold hover:bg-white/10 disabled:opacity-60">
+          {busy === 'guest' ? <Loader2 className="size-5 animate-spin" /> : <ArrowRight className="size-5" />} {t('Continue as guest')}
         </button>
       </div>
     </section>
     <div className="grid gap-8 lg:grid-cols-[1fr_1.2fr] items-start">
       <Card className="p-6 sm:p-8">
-        <div className="kicker">{mode === 'login' ? 'Welcome back' : 'Create account'}</div>
-        <h1 className="display mt-2 text-4xl">{mode === 'login' ? `Sign in to ${APP_NAME}` : 'Start planning your week'}</h1>
-        <p className="mt-1 font-serif italic text-muted">{t("by Sobeys · or use a demo account")}</p>
-        <form onSubmit={submit} className="mt-6 space-y-4">
-          {mode === 'register' && (
-            <label className="block"><span className="text-sm font-semibold">{t("First name")}</span>
-              <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1 h-12 w-full rounded-xl border border-line bg-surface-2 px-4" />
-            </label>
-          )}
-          <label className="block"><span className="text-sm font-semibold">{t("Email")}</span>
-            <input required type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1 h-12 w-full rounded-xl border border-line bg-surface-2 px-4" />
+        <div className="kicker">{t('Sign in')}</div>
+        <h1 className="display mt-2 text-4xl">{t('Sign in to {app}', { app: APP_NAME })}</h1>
+        <p className="mt-1 font-serif italic text-muted">{t('by Sobeys · demo sign-in')}</p>
+        <div className="mt-4 flex gap-2.5 rounded-xl border border-line bg-surface-2 px-4 py-3 text-sm text-muted">
+          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+          <span>{t('This is a demo. Any email and password will work, and neither is sent or saved. You get a fresh account that starts with the 10 questions and is deleted after a day.')}</span>
+        </div>
+        <form onSubmit={submit} className="mt-5 space-y-4" autoComplete="off">
+          <label className="block"><span className="text-sm font-semibold">{t('First name')} <span className="font-normal text-muted">{t('(optional)')}</span></span>
+            <input value={form.name} maxLength={40} autoComplete="off" onChange={(e) => setForm({ ...form, name: e.target.value })} className="mt-1 h-12 w-full rounded-xl border border-line bg-surface-2 px-4" />
           </label>
-          <label className="block"><span className="text-sm font-semibold">{t("Password")}</span>
-            <input required type="password" minLength={mode === 'register' ? 8 : undefined} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="mt-1 h-12 w-full rounded-xl border border-line bg-surface-2 px-4" />
+          <label className="block"><span className="text-sm font-semibold">{t('Email')}</span>
+            <input required type="email" autoComplete="off" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="mt-1 h-12 w-full rounded-xl border border-line bg-surface-2 px-4" />
+          </label>
+          <label className="block"><span className="text-sm font-semibold">{t('Password')}</span>
+            <input required type="password" autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="mt-1 h-12 w-full rounded-xl border border-line bg-surface-2 px-4" />
           </label>
           <ErrorBox error={err} />
-          <Button type="submit" size="lg" className="w-full" busy={busy === 'form'}>{mode === 'login' ? 'Sign in' : 'Create account'}</Button>
+          <Button type="submit" size="lg" className="w-full" busy={busy === 'form'}>{t('Sign in')}</Button>
         </form>
-        <button className="mt-4 text-sm text-primary font-semibold" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
-          {mode === 'login' ? 'New here? Create a shopper account' : 'Already have an account? Sign in'}
-        </button>
       </Card>
 
       <div>
@@ -106,7 +109,7 @@ export default function Login() {
           {groups.map(([role, list]) => list.length > 0 && (
             <div key={role}>
               <div className="flex items-center gap-2 font-bold text-sm text-muted mb-2">
-                {(() => { const I = ROLE_ICON[role]; return <I className="size-4" /> })()} {ROLE_TITLE[role]}
+                {(() => { const I = ROLE_ICON[role]; return <I className="size-4" /> })()} {t(ROLE_TITLE[role])}
               </div>
               <div className="stagger grid gap-2 sm:grid-cols-2">
                 {list.map((a) => (

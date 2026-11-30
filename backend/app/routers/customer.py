@@ -6,7 +6,7 @@ import math
 import re
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlmodel import Session, select
 
@@ -257,15 +257,30 @@ def swap_meal(plan_id: int, day: int, user: User = Depends(customer), session: S
     return plan_json(session, new, h)
 
 
+_FR_SUMMARY: dict[tuple[int, str], str] = {}  # (plan id, English AI text) -> French AI text
+
+
 @router.post("/plans/{plan_id}/summary")
-def summary(plan_id: int, refresh: bool = False, user: User = Depends(customer), session: Session = Depends(get_session)):
+def summary(plan_id: int, request: Request, refresh: bool = False, user: User = Depends(customer),
+            session: Session = Depends(get_session)):
     plan, h = _own_plan(session, user, plan_id)
-    if plan.ai_summary and not refresh:
-        return {"text": plan.ai_summary, "source": plan.summary_source}
-    text, source = ai_summary(plan_json(session, plan, h))
-    plan.ai_summary, plan.summary_source = text, source
-    session.add(plan)
-    session.commit()
+    if not plan.ai_summary or refresh:
+        text, source = ai_summary(plan_json(session, plan, h))
+        plan.ai_summary, plan.summary_source = text, source
+        session.add(plan)
+        session.commit()
+    text, source = plan.ai_summary, plan.summary_source
+    # The template note is translated by the French middleware; an AI note is rewritten in French by the model.
+    if source == "ai" and request.headers.get("x-lang") == "fr":
+        key = (plan.id, text)
+        if key not in _FR_SUMMARY:
+            fr, fr_source = ai_summary(plan_json(session, plan, h), lang="fr")
+            if fr_source != "ai":
+                return {"text": fr, "source": "template"}  # translated at the edge
+            if len(_FR_SUMMARY) > 500:
+                _FR_SUMMARY.clear()
+            _FR_SUMMARY[key] = fr
+        return {"text": _FR_SUMMARY[key], "source": "ai"}
     return {"text": text, "source": source}
 
 

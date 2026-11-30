@@ -1,14 +1,14 @@
 import { ArrowRight, Loader2, MapPin, PlayCircle, ListChecks } from 'lucide-react'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useStartTour } from '../components/DemoTour'
 import FoodImg from '../components/FoodImg'
-import MapView from '../components/MapView'
 import { APP_BYLINE, APP_NAME } from '../config'
 import { api } from '../lib/api'
 import { useApp, useLoad } from '../lib/app'
 import { t } from '../lib/i18n'
-import { STEPS } from './customer/Setup'
+import { STEPS } from './customer/steps'
+const MapView = lazy(() => import('../components/MapView')) // Leaflet loads only when the map is shown
 import { DealCard, DealOut, Parallax, PriceTagSwing, StoryLoop, WordReveal } from '../components/HeroMotion'
 
 const SAMPLE_WEEK = [
@@ -206,8 +206,8 @@ export default function Landing() {
             </p>
             <Link to="/stores" className="mt-5 inline-flex items-center gap-2 font-semibold text-primary"><MapPin className="size-4" />{t("Find your store")}</Link>
           </div>
-          <MapView className="h-[420px]" showLabels={false} maxZoom={8}
-            markers={(stores.data || []).map((s) => ({ id: s.id, lat: s.lat, lng: s.lng, n: '', tone: s.banner === 'Foodland' ? 'accent' : '', tooltip: s.name }))} />
+          <Suspense fallback={<div className="h-[420px] rounded-2xl bg-surface-2" />}><MapView className="h-[420px]" showLabels={false} maxZoom={8}
+            markers={(stores.data || []).map((s) => ({ id: s.id, lat: s.lat, lng: s.lng, n: '', tone: s.banner === 'Foodland' ? 'accent' : '', tooltip: s.name }))} /></Suspense>
         </div>
       </section>
 

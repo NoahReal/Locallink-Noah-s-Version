@@ -124,7 +124,7 @@ export default function Plan() {
     <div>
       <Hub />
       <AnswersStrip />
-      {me?.guest && (
+      {me?.example && (
         <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm">
           <span>{t("You're looking around as a guest:")} <b>{t('a Halifax family of four with a peanut allergy')}</b>.</span>
         </div>

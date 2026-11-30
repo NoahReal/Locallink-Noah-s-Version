@@ -66,6 +66,15 @@ export function AppProvider({ children }) {
     return m
   }
 
+  /** Demo sign-in: only the first name goes to the server; the email and password stay in the browser. */
+  const demoSignIn = async (name) => {
+    const m = await api('/auth/demo-signin', { method: 'POST', body: { name } })
+    clearLoadCache()
+    setMe(m)
+    setLargeText(false)
+    return m
+  }
+
   // Presenter tour: which stop we're on (null = off). Kept per viewer so a refresh doesn't lose the place.
   const [tourStep, setTourStepState] = useState(() => {
     const v = readPref('ft-tour', '')
@@ -74,7 +83,7 @@ export function AppProvider({ children }) {
   const setTourStep = (v) => { setTourStepState(v); writePref('ft-tour', v == null ? '' : String(v)) }
 
   return (
-    <Ctx.Provider value={{ me, meta, refresh, login, logout, guest, tourStep, setTourStep, theme, setTheme, largeText, setLargeText }}>
+    <Ctx.Provider value={{ me, meta, refresh, login, logout, guest, demoSignIn, tourStep, setTourStep, theme, setTheme, largeText, setLargeText }}>
       {children}
     </Ctx.Provider>
   )

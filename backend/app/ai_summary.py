@@ -24,6 +24,13 @@ SYSTEM = (
     "medical or allergy advice: allergy checks are handled by the app. No markdown, no emoji, under 90 words."
 )
 
+# Same job, written in Atlantic Canadian French when the site is in French.
+SYSTEM_FR = SYSTEM + (
+    " Write the whole blurb in natural Canadian French as spoken in Atlantic Canada, not a word-for-word "
+    "translation: dinner is 'souper', lunch is 'dîner', breakfast is 'déjeuner'. Write amounts as 12,50 $ "
+    "and percentages as 30 %. The tip line starts with 'Astuce :' instead of 'Tip:'."
+)
+
 
 def _facts(plan: dict) -> str:
     lines = [
@@ -61,8 +68,8 @@ def template_summary(plan: dict) -> str:
     return f"{s1} {s2} {s3}\n{tip}"
 
 
-def ai_summary(plan: dict) -> tuple[str, str]:
-    """Returns (text, source) where source is 'ai' or 'template'."""
+def ai_summary(plan: dict, lang: str = "en") -> tuple[str, str]:
+    """Returns (text, source) where source is 'ai' or 'template'. lang='fr' asks for French."""
     if not AI_ENABLED:
         return template_summary(plan), "template"
     try:
@@ -70,7 +77,7 @@ def ai_summary(plan: dict) -> tuple[str, str]:
         response = client.beta.messages.create(
             model=AI_MODEL,
             max_tokens=1024,
-            system=SYSTEM,
+            system=SYSTEM_FR if lang == "fr" else SYSTEM,
             output_config={"effort": "low"},
             betas=["server-side-fallback-2026-07-01"],
             fallbacks="default",

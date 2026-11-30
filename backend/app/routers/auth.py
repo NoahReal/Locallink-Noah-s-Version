@@ -1,10 +1,10 @@
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlmodel import Session, select
 
-from ..auth import current_user, hash_password, make_token, verify_password
+from ..auth import current_user, make_token, verify_password
 from ..config import COOKIE_NAME, COOKIE_SECURE, JWT_TTL_HOURS
 from ..db import get_session
 from ..models import Household, Store, User
@@ -34,10 +34,9 @@ class LoginIn(BaseModel):
     password: str
 
 
-class RegisterIn(BaseModel):
-    name: str
-    email: str
-    password: str
+class DemoSignIn(BaseModel):
+    # Only a first name, and only to say hello. The demo sign-in form never sends the email or password.
+    name: str = Field(default="", max_length=40)
 
 
 def me_json(u: User, session: Session) -> dict:
@@ -45,6 +44,7 @@ def me_json(u: User, session: Session) -> dict:
     store = session.get(Store, u.store_id) if u.store_id else None
     return {
         "id": u.id, "name": u.name, "email": u.email, "role": u.role, "guest": u.guest,
+        "example": u.guest and u.email.startswith("guest-"),  # the ready-made Halifax example family
         "store": {"id": store.id, "name": store.name} if store else None,
         "onboarded": bool(h and h.completed_onboarding),
         "large_text": bool(h and h.large_text),
@@ -106,14 +106,19 @@ def guest(request: Request, resp: Response, session: Session = Depends(get_sessi
     return me_json(u, session)
 
 
-@router.post("/register")
-def register(body: RegisterIn, resp: Response, session: Session = Depends(get_session)):
-    email = body.email.strip().lower()
-    if len(body.password) < 8:
-        raise HTTPException(400, "Use at least 8 characters for your password")
-    if session.exec(select(User).where(User.email == email)).first():
-        raise HTTPException(400, "An account with that email already exists")
-    u = User(email=email, name=body.name.strip() or "Shopper", password_hash=hash_password(body.password))
+@router.post("/demo-signin")
+def demo_signin(body: DemoSignIn, request: Request, resp: Response, session: Session = Depends(get_session)):
+    """Demo sign-in: a fresh, temporary shopper who answers the 10 questions themselves.
+
+    Nothing identifying is stored: the browser never sends the email or password typed into the form,
+    the account gets a random internal id, and it is deleted with the other guests after a day.
+    """
+    ip = request.client.host if request.client else "unknown"
+    if not guest_allowed(ip):
+        raise HTTPException(429, "Lots of sign-ins from this network right now. Please try again in a few minutes.")
+    purge_guests(session)
+    name = " ".join(body.name.split())[:40] or "Shopper"
+    u = User(email=f"demo-{uuid.uuid4().hex[:12]}@guest.invalid", name=name, password_hash="!", guest=True)
     session.add(u)
     session.commit()
     session.refresh(u)
