@@ -12,6 +12,7 @@ import { useApp, useLoad } from '../lib/app'
 import { BANNERS, BANNER_ORDER, MARITIMES, PROVINCES, PROVINCE_ORDER, km } from '../lib/banners'
 import { t, tx } from '../lib/i18n'
 import { useDirectory } from '../lib/directory'
+import { getLocation } from '../lib/locate'
 
 const KIND_ICON = { grocery: ShoppingBag, pharmacy: Pill, convenience: StoreIcon }
 const fmtKm = (d) => (d < 10 ? `${d.toFixed(1)} km` : `${Math.round(d)} km`)
@@ -227,20 +228,14 @@ export default function Stores() {
   })
   const only = (b) => { setOn(new Set([b])); const pts = all.filter((s) => s.banner === b).map((s) => [s.lat, s.lng]); setTarget({ bounds: pts, maxZoom: 9 }); mapRef.current?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'center' }) }
 
-  const locate = () => {
-    setLocErr(null)
-    if (!navigator.geolocation) { setLocErr(t('Location is not available in this browser.')); return }
-    setLocating(true)
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const c = [pos.coords.latitude, pos.coords.longitude]
-        setUserLoc({ center: c, accuracy: pos.coords.accuracy })
-        setTarget({ center: c, zoom: 12 })
-        setTab('view'); setLocating(false)
-      },
-      () => { setLocating(false); setLocErr(t('We could not get your location. Try searching for your town instead.')) },
-      { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 },
-    )
+  const locate = async () => {
+    setLocErr(null); setLocating(true)
+    try {
+      const c = await getLocation()
+      setUserLoc({ center: c, accuracy: 0 })
+      setTarget({ center: c, zoom: 12 })
+      setTab('view')
+    } catch (e) { setLocErr(e.message) } finally { setLocating(false) }
   }
 
   const nearestPilot = useMemo(() => {

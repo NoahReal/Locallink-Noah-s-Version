@@ -985,4 +985,9 @@ export const FR = {
   "Cuisines": "Cuisines",
   "Kinds of meals": "Types de repas",
   "Pick as many as you like. Each one nudges your week toward those dinners; nothing is ruled out.": "Choisissez-en autant que vous voulez. Chaque choix oriente votre semaine vers ces soupers; rien n'est exclu.",
+  "Location is not available in this browser. Pick your town from the list instead.": "La localisation n'est pas offerte dans ce navigateur. Choisissez plutôt votre ville dans la liste.",
+  "We didn't hear back about your location. Check for a prompt near the address bar, or pick your town from the list.": "Nous n'avons pas reçu votre position. Cherchez une demande près de la barre d'adresse, ou choisissez votre ville dans la liste.",
+  "Your device couldn't find your location. On a Mac, check System Settings, Privacy & Security, Location Services for your browser. Or pick your town from the list.": "Votre appareil n'a pas trouvé votre position. Sur un Mac, vérifiez Réglages Système, Confidentialité et sécurité, Service de localisation pour votre navigateur. Ou choisissez votre ville dans la liste.",
+  "Location is turned off for this site. Allow it from the icon at the left of the address bar, or pick your town from the list.": "La localisation est désactivée pour ce site. Autorisez-la à partir de l'icône à gauche de la barre d'adresse, ou choisissez votre ville dans la liste.",
+  "Closest store to you: {store}, about {d}.": "Magasin le plus proche : {store}, à environ {d}.",
 }

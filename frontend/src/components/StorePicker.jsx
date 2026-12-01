@@ -1,7 +1,8 @@
 import { Check, LocateFixed, MapPin, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../lib/api'
-import { BANNERS, PROVINCES } from '../lib/banners'
+import { BANNERS, PROVINCES, km } from '../lib/banners'
+import { getLocation } from '../lib/locate'
 import { baseCity, townsByProvince, useDirectory } from '../lib/directory'
 import { t } from '../lib/i18n'
 import MapView from './MapView'
@@ -12,11 +13,14 @@ import { Button, ErrorBox, Spinner } from './ui'
  * Pilot stores (store-level stock and same-day markdowns) are listed first; every other real store is added on the
  * server the first time someone picks it and plans from the shared catalog, its banner's prices and the chain flyer.
  */
+const fmtKm = (d) => (d < 1 ? `${Math.round(d * 1000)} m` : `${d < 10 ? d.toFixed(1) : Math.round(d)} km`)
+
 export default function StorePicker({ h, set, cities, onStoreAdded }) {
   const dir = useDirectory()
   const [busy, setBusy] = useState(null)
   const [err, setErr] = useState(null)
   const [locating, setLocating] = useState(false)
+  const [note, setNote] = useState(null)
   const allStores = useMemo(() => cities.flatMap((c) => c.stores.map((s) => ({ ...s, cityName: c.name, province: c.province }))), [cities])
   const current = allStores.find((s) => s.id === h.store_id)
   const groups = useMemo(() => (dir.stores ? townsByProvince(dir.stores) : []), [dir.stores])
@@ -45,24 +49,25 @@ export default function StorePicker({ h, set, cities, onStoreAdded }) {
     } catch (x) { setErr(x) } finally { setBusy(null) }
   }
 
-  const locate = () => {
-    if (!navigator.geolocation) return
-    setLocating(true)
-    navigator.geolocation.getCurrentPosition((pos) => {
-      const { latitude: la, longitude: lo } = pos.coords
+  const locate = async () => {
+    setErr(null); setNote(null); setLocating(true)
+    try {
+      const [la, lo] = await getLocation()
       const d2 = (s) => (s.lat - la) ** 2 + ((s.lng - lo) * Math.cos((la * Math.PI) / 180)) ** 2
       const grocery = dir.stores.filter((s) => s.city && BANNERS[s.banner]?.kind === 'grocery')
       const near = [...grocery].sort((a, b) => d2(a) - d2(b))[0]
       const pilot = [...allStores.filter((s) => s.pilot)].sort((a, b) => d2(a) - d2(b))[0]
-      setLocating(false)
-      if (pilot && (!near || d2(pilot) <= d2(near))) {
-        setTown(`${baseCity(pilot.cityName)}|${pilot.province}`)
-        set({ store_id: pilot.id, city_id: pilot.city_id })
-      } else if (near) {
-        setTown(`${near.city}|${near.province}`)
-        pickEntry(near)
+      const pick = pilot && (!near || d2(pilot) <= d2(near)) ? { ...pilot, isPilot: true } : near
+      if (!pick) return
+      setNote(t('Closest store to you: {store}, about {d}.', { store: pick.isPilot ? pick.name : pick.label, d: fmtKm(km([la, lo], [pick.lat, pick.lng])) }))
+      if (pick.isPilot) {
+        setTown(`${baseCity(pick.cityName)}|${pick.province}`)
+        set({ store_id: pick.id, city_id: pick.city_id })
+      } else {
+        setTown(`${pick.city}|${pick.province}`)
+        await pickEntry(pick)
       }
-    }, () => setLocating(false), { timeout: 8000 })
+    } catch (x) { setErr(x) } finally { setLocating(false) }
   }
 
   const markers = T
@@ -104,6 +109,7 @@ export default function StorePicker({ h, set, cities, onStoreAdded }) {
       <p className="text-sm text-muted">{t('{n} towns and cities with an Empire store, from Sobeys and Foodland to IGA, Safeway, FreshCo and more.', { n: townList.length })}</p>
       <MapView className="h-72" maxZoom={13} showLabels={!!T} markers={markers} />
       <ErrorBox error={err} />
+      {note && <p role="status" className="text-sm font-semibold text-primary">{note}</p>}
       {T && (
         <div className="grid gap-2 sm:grid-cols-2">
           {pilots.map((s) => card(`p${s.id}`, s.id === h.store_id, () => set({ store_id: s.id, city_id: s.city_id }), s.name,
