@@ -49,7 +49,15 @@ export default function Assistant() {
     setMsgs((m) => [...m, { role: 'user', content: msg }])
     setBusy(true)
     try { handle(await api('/assistant/chat', { method: 'POST', body: { message: msg, history, lang: getLang() } })) }
-    catch (e) { setMsgs((m) => [...m, { role: 'assistant', content: e.message || t('Something went wrong. Try again.'), actions: [] }]) }
+    catch (e) {
+      // network hiccup or server restarting: say so plainly and offer the same question again
+      const down = !e.status || e.status >= 500
+      setMsgs((m) => [...m, {
+        role: 'assistant',
+        content: down ? t("I couldn't reach the server just now. It may be restarting; try again in a few seconds.") : (e.message || t('Something went wrong. Try again.')),
+        actions: down ? [{ label: t('Try again'), ask: msg }] : [],
+      }])
+    }
     finally { setBusy(false) }
   }
 
@@ -60,7 +68,7 @@ export default function Assistant() {
       setMsgs((m) => [...m, { role: 'user', content: a.label }])
       setBusy(true)
       try { handle(await api('/assistant/do', { method: 'POST', body: { action: a.do, lang: getLang() } })) }
-      catch (e) { setMsgs((m) => [...m, { role: 'assistant', content: e.message, actions: [] }]) }
+      catch (e) { setMsgs((m) => [...m, { role: 'assistant', content: !e.status || e.status >= 500 ? t("I couldn't reach the server just now. It may be restarting; try again in a few seconds.") : e.message, actions: [] }]) }
       finally { setBusy(false) }
     }
   }

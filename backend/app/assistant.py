@@ -79,7 +79,13 @@ def _fr_money(text: str) -> str:
     return re.sub(r"\$([\d,]+)\.(\d{2})", fix, text)
 
 
+def _re_any(text: str, patterns) -> bool:
+    return any(re.search(p, text) for p in patterns)
+
+
 class Assistant(KnowledgeMixin):
+    ABOUT_WORDS = (r"how (does|do) (this|it|the (web)?site|the app|family table|you) work", r"what (is|s) (this|family table)",
+                   r"how it works", r"comment (ca|cela) (marche|fonctionne)", r"comment fonctionne", r"why (should|would) (i|we)", r"pourquoi")
     def __init__(self, session: Session, h: Household, lang: str = "en"):
         self.s, self.h, self.fr = session, h, lang == "fr"
 
@@ -104,13 +110,30 @@ class Assistant(KnowledgeMixin):
     def reply(self, message: str, history: list[dict]) -> dict:
         text = _norm(message)
         plan = self.plan()
-        if not self.h.store_id:
-            return self.say(self.t("Pick your store first, and I'll plan around its deals.", "Choisissez d'abord votre épicerie."),
-                            [{"label": self.t("Answer the 10 questions", "Répondre aux 10 questions"), "to": "/setup"}])
-        # for varied wording: how far into the chat we are, and what was said last
         self._text = text
         self._turn = sum(1 for m in history if m.get("role") == "user")
         self._last = next((m.get("content", "") for m in reversed(history) if m.get("role") == "assistant"), "")
+        if not self.h.store_id:  # still answering the 10 questions: general questions still get a real answer
+            for handler in (self.h_privacy, self.h_thanks, self.h_who, self.h_free, self.h_language, self.h_how_choose):
+                out = handler(text, plan)
+                if out:
+                    return out
+            if _re_any(text, self.ABOUT_WORDS):
+                return self.say(self.t(
+                    "Answer the 10 questions (who's at your table, budget, allergies, tastes and your store), and Family Table "
+                    "plans your week from that store's deals, inside your budget and around your allergies, then gives you one "
+                    "shopping list in aisle order. You're on the questions now; it takes about two minutes.",
+                    "Répondez aux 10 questions (qui est à table, budget, allergies, goûts et épicerie), et Family Table planifie "
+                    "votre semaine à partir des aubaines de cette épicerie, dans votre budget et selon vos allergies, puis vous "
+                    "donne une seule liste d'épicerie classée par allée. Vous êtes rendu aux questions : ça prend environ deux minutes."),
+                    [{"label": self.t("Back to the questions", "Retour aux questions"), "to": "/setup"}])
+            return self.say(self.t(
+                "Once you finish the 10 questions and pick your store, I can tell you what's for dinner, check your budget, "
+                "find deals and check dishes for allergies. Ask me how it works in the meantime.",
+                "Quand vous aurez terminé les 10 questions et choisi votre épicerie, je pourrai vous dire ce qu'on mange, vérifier "
+                "votre budget, trouver des aubaines et vérifier les allergies. D'ici là, demandez-moi comment ça marche."),
+                [{"label": self.t("Back to the questions", "Retour aux questions"), "to": "/setup"},
+                 {"label": self.t("How does this work?", "Comment ça marche?"), "ask": self.t("How does this work?", "Comment ça marche?")}])
         handlers = (
             self.h_privacy, self.h_edit, self.h_thanks, self.h_greet, self.h_about, self.h_why, self.h_how_choose, self.h_who,
             self.h_free, self.h_language, self.h_recipe,
@@ -358,7 +381,7 @@ class Assistant(KnowledgeMixin):
         msgs = [{"role": m["role"], "content": m["content"]} for m in history[-6:] if m.get("role") in ("user", "assistant") and m.get("content")]
         msgs.append({"role": "user", "content": message})
         try:
-            client = anthropic.Anthropic(timeout=30.0, max_retries=1)
+            client = anthropic.Anthropic(timeout=12.0, max_retries=0)
             resp = client.beta.messages.create(
                 model=AI_MODEL, max_tokens=1024, system=system, messages=msgs,
                 output_config={"effort": "low"}, betas=["server-side-fallback-2026-07-01"], fallbacks="default",

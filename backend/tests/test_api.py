@@ -187,3 +187,13 @@ def test_assistant_answers_are_varied_and_specific():
         assert "I can help with your week" not in replies["what is the meaning of life"][0]
         fr = c.post("/api/assistant/chat", json={"message": "comment ça marche?", "lang": "fr"}).json()["reply"]
         assert fr.startswith("Trois étapes") and "$" in fr and " $" in fr
+
+
+def test_assistant_before_setup_is_finished():
+    seed(n_synthetic=10)
+    with TestClient(app) as c:
+        c.post("/api/auth/demo-signin", json={"name": "N"})
+        r = c.post("/api/assistant/chat", json={"message": "how does the website work", "history": []})
+        assert r.status_code == 200 and "10 questions" in r.json()["reply"]
+        r = c.post("/api/assistant/chat", json={"message": "what's for dinner?", "history": []})
+        assert r.status_code == 200 and "finish the 10 questions" in r.json()["reply"]

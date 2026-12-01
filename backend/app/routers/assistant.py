@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlmodel import Session
@@ -9,6 +11,13 @@ from ..models import User
 from .customer import _household
 
 router = APIRouter(prefix="/api/assistant", tags=["assistant"])
+log = logging.getLogger("family_table.assistant")
+
+
+def _sorry(lang: str) -> dict:
+    fr = lang == "fr"
+    return {"reply": "Désolé, je n'ai pas pu répondre à celle-là. Réessayez, ou posez la question autrement." if fr
+            else "Sorry, I couldn't answer that one. Try again, or ask it another way.", "actions": [], "plan_changed": False}
 customer = require_role("customer")
 
 
@@ -25,10 +34,20 @@ class DoIn(BaseModel):
 
 @router.post("/chat")
 def chat(body: ChatIn, user: User = Depends(customer), session: Session = Depends(get_session)):
-    return Assistant(session, _household(session, user), body.lang).reply(body.message, body.history[-8:])
+    try:
+        return Assistant(session, _household(session, user), body.lang).reply(body.message, body.history[-8:])
+    except Exception:  # a chat answer must never take the page down
+        log.exception("Assistant failed on %r", body.message[:80])
+        session.rollback()
+        return _sorry(body.lang)
 
 
 @router.post("/do")
 def do(body: DoIn, user: User = Depends(customer), session: Session = Depends(get_session)):
     """Buttons in the chat (swap a day, add breakfasts, make it cheaper) run here."""
-    return Assistant(session, _household(session, user), body.lang).do(body.action)
+    try:
+        return Assistant(session, _household(session, user), body.lang).do(body.action)
+    except Exception:
+        log.exception("Assistant action %r failed", body.action)
+        session.rollback()
+        return _sorry(body.lang)

@@ -808,4 +808,5 @@ export const FR = {
   "Store teammate": "Employé du magasin",
   "Head office admin": "Administration du siège social",
   "Lots of sign-ins from this network right now. Please try again in a few minutes.": "Beaucoup de connexions depuis ce réseau en ce moment. Veuillez réessayer dans quelques minutes.",
+  "I couldn't reach the server just now. It may be restarting; try again in a few seconds.": "Je n'ai pas pu joindre le serveur. Il redémarre peut-être; réessayez dans quelques secondes.",
 }
