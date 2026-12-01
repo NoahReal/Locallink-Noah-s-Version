@@ -965,4 +965,8 @@ export const FR = {
   "used in {n} recipes": "utilisé dans {n} recettes",
   "used in {n} recipe": "utilisé dans {n} recette",
   "Approve all": "Tout approuver",
+  "Region": "Région",
+  "Prairies": "Prairies",
+  "{region}: {n} stores in {m} towns and cities.": "{region} : {n} magasins dans {m} villes et villages.",
+  "The red squares are the {n} pilot stores.": "Les carrés rouges sont les {n} magasins pilotes.",
 }

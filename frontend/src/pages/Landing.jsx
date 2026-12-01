@@ -1,5 +1,5 @@
 import { ArrowRight, Loader2, MapPin, PlayCircle, ListChecks } from 'lucide-react'
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useStartTour } from '../components/DemoTour'
 import FoodImg from '../components/FoodImg'
@@ -8,7 +8,9 @@ import { api } from '../lib/api'
 import { useApp, useLoad } from '../lib/app'
 import { t } from '../lib/i18n'
 import { STEPS } from './customer/steps'
-const MapView = lazy(() => import('../components/MapView')) // Leaflet loads only when the map is shown
+const RegionMap = lazy(() => import('../components/RegionMap')) // Leaflet loads only when the map is shown
+import { BANNERS, BANNER_ORDER } from '../lib/banners'
+import { useDirectory } from '../lib/directory'
 import { DealCard, DealOut, Parallax, PriceTagSwing, StoryLoop, WordReveal } from '../components/HeroMotion'
 
 const SAMPLE_WEEK = [
@@ -18,6 +20,52 @@ const SAMPLE_WEEK = [
   { day: 'Thu', k: 'salmon_maple', title: 'Maple-glazed Atlantic salmon', note: 'Local, on the flyer', protein: 'fish' },
   { day: 'Fri', k: 'veggie_pizza', title: 'Homemade veggie pizza', note: 'Kid-approved' },
 ]
+
+const REGIONS = [
+  { key: 'atlantic', name: 'Atlantic Canada', provinces: ['NS', 'NB', 'PE', 'NL'] },
+  { key: 'quebec', name: 'Quebec', provinces: ['QC'] },
+  { key: 'ontario', name: 'Ontario', provinces: ['ON'] },
+  { key: 'prairies', name: 'Prairies', provinces: ['MB', 'SK', 'AB'] },
+  { key: 'bc', name: 'British Columbia', provinces: ['BC'] },
+]
+
+/** One map per region of Canada: every real Empire store as a banner-coloured dot, pilots as larger pins. */
+function StoreRegions({ pilots }) {
+  const dir = useDirectory()
+  const [region, setRegion] = useState('atlantic')
+  const byRegion = useMemo(() => Object.fromEntries(REGIONS.map((r) => [r.key, (dir.stores || []).filter((s) => r.provinces.includes(s.province))])), [dir.stores])
+  const R = REGIONS.find((r) => r.key === region)
+  const list = byRegion[region] || []
+  const towns = new Set(list.filter((s) => s.city).map((s) => `${s.city}|${s.province}`)).size
+  const banners = BANNER_ORDER.map((b) => [b, list.filter((s) => s.banner === b).length]).filter(([, n]) => n)
+  const regionPilots = region === 'atlantic' ? pilots : []
+  return (
+    <div>
+      <div role="tablist" aria-label={t('Region')} className="mb-3 flex flex-wrap gap-1.5">
+        {REGIONS.map((r) => (
+          <button key={r.key} role="tab" aria-selected={region === r.key} onClick={() => setRegion(r.key)}
+            className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${region === r.key ? 'bg-primary text-surface' : 'bg-surface-2 text-muted hover:text-ink'}`}>
+            {t(r.name)} <span className={region === r.key ? 'opacity-75' : 'opacity-60'}>{byRegion[r.key]?.length || ''}</span>
+          </button>
+        ))}
+      </div>
+      {dir.loading ? <div className="h-[420px] rounded-2xl bg-surface-2" /> : (
+        <Suspense fallback={<div className="h-[420px] rounded-2xl bg-surface-2" />}>
+          <RegionMap stores={list} pilots={regionPilots} regionKey={region} />
+        </Suspense>
+      )}
+      <p className="mt-3 text-sm text-muted" aria-live="polite">
+        {t('{region}: {n} stores in {m} towns and cities.', { region: t(R.name), n: list.length, m: towns })}
+        {regionPilots.length > 0 && ` ${t('The red squares are the {n} pilot stores.', { n: regionPilots.length })}`}
+      </p>
+      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+        {banners.map(([b, n]) => (
+          <span key={b} className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full" style={{ background: BANNERS[b].color }} />{BANNERS[b].name} {n}</span>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 export default function Landing() {
   const stores = useLoad(() => api('/stores'), [])
@@ -206,8 +254,7 @@ export default function Landing() {
             </p>
             <Link to="/stores" className="mt-5 inline-flex items-center gap-2 font-semibold text-primary"><MapPin className="size-4" />{t("Find your store")}</Link>
           </div>
-          <Suspense fallback={<div className="h-[420px] rounded-2xl bg-surface-2" />}><MapView className="h-[420px]" showLabels={false} maxZoom={8}
-            markers={(stores.data || []).map((s) => ({ id: s.id, lat: s.lat, lng: s.lng, n: '', tone: s.banner === 'Foodland' ? 'accent' : '', tooltip: s.name }))} /></Suspense>
+          <StoreRegions pilots={stores.data || []} />
         </div>
       </section>
 
