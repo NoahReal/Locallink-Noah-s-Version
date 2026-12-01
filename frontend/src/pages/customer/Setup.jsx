@@ -11,7 +11,7 @@ import { useApp } from '../../lib/app'
 import { ALLERGEN_LABELS, CUISINE_LABELS, DIET_LABELS, label, money, money0 } from '../../lib/format'
 import { t, tx } from '../../lib/i18n'
 import PantryPicker from '../../components/PantryPicker'
-import LeaveOutPicker from '../../components/LeaveOutPicker'
+import LeaveOutPicker, { WORDS as LEAVE_OUT } from '../../components/LeaveOutPicker'
 import { AnimatePresence, motion } from 'motion/react'
 import { AnimatedCheck, QuestionProgress, RollingNumber, StepSlide, TableSketch } from '../../components/SetupMotion'
 import { DealCard, DealOut } from '../../components/HeroMotion'
@@ -33,6 +33,47 @@ const mealUnits = (h) => Math.max(1, h.dinners_per_week + (h.plan_breakfast ? (h
   + (h.plan_lunch && !h.lunch_leftovers ? (h.lunches_per_week ?? 5) * 0.55 : 0) + (h.plan_snacks ? (h.snacks_per_week ?? 7) * 0.15 : 0))
 
 const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+
+const DAY_PREFERENCE = { breakfast: [0, 3, 5, 1, 4, 6, 2], lunch: [0, 2, 4, 1, 3, 5, 6], snack: [0, 3, 5, 1, 4, 6, 2] }
+const DAY_SHORT_EN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+
+/** Which days each meal type lands on this week, as the planner spreads them. */
+function WeekGrid({ h }) {
+  const rows = [
+    ['dinner', t('Dinners'), [...Array(Math.min(7, h.dinners_per_week)).keys()]],
+    h.plan_breakfast && ['breakfast', t('Breakfasts'), DAY_PREFERENCE.breakfast.slice(0, h.breakfasts_per_week)],
+    h.plan_lunch && ['lunch', h.lunch_leftovers ? t('Lunches (leftovers)') : t('Lunches'), DAY_PREFERENCE.lunch.slice(0, h.lunches_per_week)],
+    h.plan_snacks && ['snack', t('Snacks'), DAY_PREFERENCE.snack.slice(0, h.snacks_per_week)],
+  ].filter(Boolean)
+  return (
+    <div className="overflow-x-auto px-5 py-4">
+      <table className="w-full table-fixed text-xs">
+        <caption className="sr-only">{t('Your week')}</caption>
+        <thead>
+          <tr><th className="w-24 text-left font-semibold text-muted sm:w-32">{t('Your week')}</th>
+            {DAY_SHORT_EN.map((d) => (
+              <th key={d} scope="col" className="pb-1 text-center font-semibold text-muted">
+                <span className="sm:hidden" aria-hidden>{t(d).charAt(0).toUpperCase()}</span><span className="sr-only sm:not-sr-only">{t(d)}</span>
+              </th>
+            ))}</tr>
+        </thead>
+        <tbody>
+          {rows.map(([slot, name, days]) => (
+            <tr key={slot}>
+              <th scope="row" className="py-1 text-left font-medium">{name}</th>
+              {DAY_SHORT_EN.map((d, i) => (
+                <td key={d} className="py-1 text-center">
+                  <motion.span className="mx-auto block size-3.5 rounded-full" aria-label={days.includes(i) ? t('planned') : t('not planned')}
+                    animate={{ backgroundColor: days.includes(i) ? (slot === 'dinner' ? 'var(--primary)' : 'var(--accent)') : 'var(--surface-2)' }} transition={{ duration: 0.25 }} />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
 
 /** One meal type: how many times a week, with a row of seven day-dots that fill in. */
 function MealCount({ icon: Icon, name, hint, value, min = 0, max = 7, onChange }) {
@@ -191,6 +232,30 @@ export default function Setup() {
       setReveal(plan)
       window.scrollTo({ top: 0 })
     } catch (e) { setErr(e) } finally { setBusy(false) }
+  }
+
+  const people = h.adults + h.kids
+  const mealsWeek = h.dinners_per_week + (h.plan_breakfast ? h.breakfasts_per_week : 0)
+    + (h.plan_lunch ? h.lunches_per_week : 0) + (h.plan_snacks ? h.snacks_per_week : 0)
+  // second line under each answer: what the planner actually does with it
+  const detail = (i) => {
+    switch (STEPS[i].key) {
+      case 'table': return h.kids ? t('{n} at the table; kids get smaller portions', { n: people }) : t('{n} at the table, every recipe sized to fit', { n: people })
+      case 'budget': return t('About {x} a plate', { x: money(perPlate) }) + ' · ' + (h.budget_flex_pct ? t('up to {n}% over for a great deal', { n: h.budget_flex_pct }) : t('never goes over'))
+      case 'value': return t({ save_max: 'Chase every deal and markdown, and stretch every pack.', balanced: 'Good deals and good variety, without settling on dinner.', quality: 'Fresh, local and favourite cuisines lead. Deals help.' }[h.price_sensitivity])
+      case 'allergies': return h.allergens.length ? t('Ruled out using human-verified product data; unverified items are left out') : t('Every product is still checked')
+      case 'diets': return h.diets.length ? t('Every product checked against verified diet tags') : t('No restrictions')
+      case 'taste': {
+        const out = (h.dislikes || '').split(',').map((x) => x.trim()).filter(Boolean)
+          .map((w) => t(LEAVE_OUT.find(([k]) => k === w || `${k}s` === w || k === `${w}s`)?.[1] || w))
+        return out.length ? t('Leaving out: {list}', { list: out.slice(0, 4).join(', ') + (out.length > 4 ? ` +${out.length - 4}` : '') }) : t('Nothing left out')
+      }
+      case 'kitchen': return t({ beginner: 'Easy recipes only.', comfortable: 'Happy with a roast or a curry.', confident: 'Bring on anything.' }[h.skill] || '') + ' ' + t('Longer recipes are skipped.')
+      case 'rhythm': return [t('{n} meals a week', { n: mealsWeek }), h.pantry.length ? t('{n} pantry items you won\'t buy again', { n: h.pantry.length }) : t('nothing in the pantry yet'), h.plan_lunch && h.lunch_leftovers && t('lunch from leftovers')].filter(Boolean).join(' · ')
+      case 'store': return store ? [store.banner, store.city && `${store.city.split(' (')[0]}, ${store.province}`, store.pilot ? t('pilot store with same-day markdowns') : t('this week\'s flyer and Scene+ offers')].filter(Boolean).join(' · ') : t('Deals and prices come from this store')
+      case 'priorities': return t('Breaks ties between equally good dinners')
+      default: return ''
+    }
   }
 
   const summary = (i) => {
@@ -384,16 +449,36 @@ export default function Setup() {
           <span className="text-sm text-muted">{t('{n} of {m} answered', { n: answered.size, m: STEPS.length })}</span>
         </summary>
         <div className="px-5 pt-2"><TableSketch h={h} store={store} answered={answered} /></div>
-        <dl className="receipt px-5 pb-4">
-          {STEPS.map((s, i) => (
-            <div key={s.key} className="rule-dashed flex items-baseline justify-between gap-4 py-2 text-sm">
-              <dt className="text-muted">{t(s.side)}{s.required && !answered.has(i) && <span className="text-accent"> *</span>}</dt>
-              <dd className="flex items-baseline gap-3 text-right">
-                <span className={answered.has(i) || i === step ? 'text-ink' : 'text-muted'}>{answered.has(i) || i === step ? summary(i) : '·'}</span>
-                <button onClick={() => go(i)} className="text-primary underline-offset-2 hover:underline">{answered.has(i) ? t('Edit') : t('Go')}</button>
-              </dd>
+        <div className="grid grid-cols-2 gap-px overflow-hidden border-y border-line bg-line sm:grid-cols-4">
+          {[
+            [t('Meals a week'), mealsWeek],
+            [t('Plates a week'), Math.round(mealsWeek * people)],
+            [t('Per plate'), money(perPlate)],
+            [t('Longest cook'), t('{n} min', { n: h.max_cook_min })],
+          ].map(([k, v]) => (
+            <div key={k} className="bg-surface px-4 py-3">
+              <div className="text-[0.7rem] font-semibold uppercase tracking-wide text-muted">{k}</div>
+              <div className="font-serif text-2xl font-semibold num">{v}</div>
             </div>
           ))}
+        </div>
+        <WeekGrid h={h} />
+        <dl className="receipt px-5 pb-4">
+          {STEPS.map((s, i) => {
+            const shown = answered.has(i) || i === step
+            return (
+              <div key={s.key} className="rule-dashed flex items-start justify-between gap-4 py-2.5 text-sm">
+                <dt className="pt-px text-muted">{t(s.side)}{s.required && !answered.has(i) && <span className="text-accent"> *</span>}</dt>
+                <dd className="flex items-start gap-3 text-right">
+                  <span className="min-w-0">
+                    <span className={`block ${shown ? 'text-ink' : 'text-muted'}`}>{shown ? summary(i) : '·'}</span>
+                    {shown && detail(i) && <span className="mt-0.5 block text-xs text-muted">{detail(i)}</span>}
+                  </span>
+                  <button onClick={() => go(i)} className="text-primary underline-offset-2 hover:underline">{answered.has(i) ? t('Edit') : t('Go')}</button>
+                </dd>
+              </div>
+            )
+          })}
         </dl>
       </details>
     </div>

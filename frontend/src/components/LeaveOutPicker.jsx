@@ -5,7 +5,7 @@ import { t } from '../lib/i18n'
 
 // Ingredient words a household can leave out. The planner skips any product whose name contains the word,
 // so only words that match something in the catalogue are offered.
-const WORDS = [
+export const WORDS = [
   ['mushroom', 'Mushrooms', 'Vegetables'], ['onion', 'Onions', 'Vegetables'], ['garlic', 'Garlic', 'Vegetables'],
   ['pepper', 'Bell peppers', 'Vegetables'], ['tomato', 'Tomatoes', 'Vegetables'], ['spinach', 'Spinach', 'Vegetables'],
   ['broccoli', 'Broccoli', 'Vegetables'], ['cauliflower', 'Cauliflower', 'Vegetables'], ['zucchini', 'Zucchini', 'Vegetables'],

@@ -141,9 +141,9 @@ export function TableSketch({ h, store, answered }) {
         {answered.has(1) && (
           <motion.g key="budget" initial={{ rotate: -40, opacity: 0 }} animate={{ rotate: [-40, 14, -6, 0], opacity: 1 }} exit={{ opacity: 0 }}
             transition={{ duration: 0.9 }} style={{ originX: '300px', originY: '20px' }}>
-            <path d="M300 20 L300 32" stroke="#8a5a2c" strokeWidth="1" />
-            <rect x="272" y="32" width="58" height="22" rx="5" fill="#fffaf0" stroke="var(--accent)" strokeWidth="1.2" />
-            <text x="301" y="47" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--accent)" fontFamily="DM Sans, sans-serif">{money0(h.budget_weekly)}</text>
+            <path d="M297 20 L297 32" stroke="#8a5a2c" strokeWidth="1" />
+            <rect x="268" y="32" width="58" height="22" rx="5" fill="#fffaf0" stroke="var(--accent)" strokeWidth="1.2" />
+            <text x="297" y="47" textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--accent)" fontFamily="DM Sans, sans-serif">{money0(h.budget_weekly)}</text>
           </motion.g>
         )}
       </AnimatePresence>
@@ -161,6 +161,44 @@ export function TableSketch({ h, store, answered }) {
             </g>
           </motion.g>
         )}
+      </AnimatePresence>
+      {/* cook-time clock: the hand sweeps to the longest cook time */}
+      <AnimatePresence>
+        {answered.has(6) && (
+          <motion.g key="clock" {...pop} style={{ originX: '34px', originY: '34px' }}>
+            <circle cx="34" cy="34" r="15" fill="#fffaf0" stroke="var(--text)" strokeWidth="1.2" />
+            <path d={`M34 34 L34 22 A12 12 0 ${h.max_cook_min > 30 ? 1 : 0} 1 ${(34 + 12 * Math.sin((Math.min(h.max_cook_min, 60) / 60) * 2 * Math.PI)).toFixed(1)} ${(34 - 12 * Math.cos((Math.min(h.max_cook_min, 60) / 60) * 2 * Math.PI)).toFixed(1)} Z`}
+              fill="var(--accent)" opacity=".25" />
+            <line x1="34" y1="34" x2={(34 + 11 * Math.sin((Math.min(h.max_cook_min, 60) / 60) * 2 * Math.PI)).toFixed(1)} y2={(34 - 11 * Math.cos((Math.min(h.max_cook_min, 60) / 60) * 2 * Math.PI)).toFixed(1)}
+              stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" />
+            <circle cx="34" cy="34" r="1.8" fill="var(--text)" />
+            <text x="56" y="31" fontSize="10.5" fontWeight="700" fill="var(--text)" fontFamily="DM Sans, sans-serif">{t('{n} min', { n: h.max_cook_min })}</text>
+            <text x="56" y="43" fontSize="9" fill="var(--muted)" fontFamily="DM Sans, sans-serif">{t('longest cook')}</text>
+          </motion.g>
+        )}
+      </AnimatePresence>
+      {/* pantry jar: how many staples are already at home */}
+      <AnimatePresence>
+        {answered.has(7) && h.pantry.length > 0 && (
+          <motion.g key="jar" {...pop} style={{ originX: '136px', originY: '26px' }}>
+            <rect x="127" y="10" width="18" height="5" rx="1.5" fill="#8a5a2c" />
+            <rect x="125" y="14" width="22" height="24" rx="5" fill="#fffaf0" stroke="var(--text)" strokeWidth="1.1" opacity=".95" />
+            <rect x="127" y="24" width="18" height="12" rx="3" fill="#f2c45a" opacity=".75" />
+            <text x="153" y="24" fontSize="10.5" fontWeight="700" fill="var(--text)" fontFamily="DM Sans, sans-serif">{t('{n} at home', { n: h.pantry.length })}</text>
+            <text x="153" y="36" fontSize="9" fill="var(--muted)" fontFamily="DM Sans, sans-serif">{t('not bought again')}</text>
+          </motion.g>
+        )}
+      </AnimatePresence>
+      {/* priorities as a column of little badges beside the budget tag */}
+      <AnimatePresence>
+        {answered.has(9) && [h.prefer_local && ['L', '#a0521d', t('Local')], h.prefer_points && ['+', '#a67c00', t('Scene+')], h.reduce_waste && ['W', '#2f7a4a', t('Less waste')], h.kid_friendly && ['K', '#2f5d8a', t('Kids')], h.healthy && ['H', '#6a8f2a', t('Healthier')]]
+          .filter(Boolean).map(([k, c, name], i) => (
+            <motion.g key={`pr${k}`} {...pop} transition={{ ...pop.transition, delay: i * 0.06 }} style={{ originX: '346px', originY: `${22 + i * 16}px` }}>
+              <title>{name}</title>
+              <circle cx="346" cy={22 + i * 16} r="7" fill={c} />
+              <text x="346" y={25.5 + i * 16} textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#fff" fontFamily="DM Sans, sans-serif">{k}</text>
+            </motion.g>
+          ))}
       </AnimatePresence>
       {/* store pin */}
       <AnimatePresence>
