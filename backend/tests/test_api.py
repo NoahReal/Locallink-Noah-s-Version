@@ -168,3 +168,22 @@ def test_demo_signin_stores_no_email_or_password():
             assert u.email.endswith("@guest.invalid") and u.password_hash == "!"
         assert c.get("/api/auth/me").json()["id"] == me["id"]
         assert c.post("/api/auth/register", json={"name": "x", "email": "a@b.ca", "password": "12345678"}).status_code in (404, 405)
+
+
+def test_assistant_answers_are_varied_and_specific():
+    seed(n_synthetic=10)
+    with TestClient(app) as c:
+        c.post("/api/auth/guest")
+        hist, replies = [], {}
+        for q in ["how does the website work?", "why should I use this?", "why should I use this?", "how do I make the salmon?",
+                  "is my data safe?", "what's my quickest dinner?", "what is the meaning of life", "thanks", "thanks"]:
+            r = c.post("/api/assistant/chat", json={"message": q, "history": hist}).json()["reply"]
+            replies.setdefault(q, []).append(r)
+            hist += [{"role": "user", "content": q}, {"role": "assistant", "content": r}]
+        assert replies["how does the website work?"][0].startswith("Three steps")
+        assert len(set(replies["why should I use this?"])) == 2 and len(set(replies["thanks"])) == 2  # never the same twice in a row
+        assert "Salmon" in replies["how do I make the salmon?"][0] and "minutes" in replies["how do I make the salmon?"][0]
+        assert "nothing identifying" in replies["is my data safe?"][0] or "nothing personal" in replies["is my data safe?"][0]
+        assert "I can help with your week" not in replies["what is the meaning of life"][0]
+        fr = c.post("/api/assistant/chat", json={"message": "comment ça marche?", "lang": "fr"}).json()["reply"]
+        assert fr.startswith("Trois étapes") and "$" in fr and " $" in fr

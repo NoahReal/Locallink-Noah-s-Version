@@ -20,6 +20,7 @@ from .models import Household, MealPlan, MealPlanItem, Product, ProductTag, Reci
 from .planner.catalog import active_deals, generate_for_household, load_catalog, profile_of
 from .planner.engine import DAY_NAMES, portion_cost, resolve
 from .serialize import plan_json
+from .assistant_kb import KnowledgeMixin
 
 log = logging.getLogger(__name__)
 
@@ -78,7 +79,7 @@ def _fr_money(text: str) -> str:
     return re.sub(r"\$([\d,]+)\.(\d{2})", fix, text)
 
 
-class Assistant:
+class Assistant(KnowledgeMixin):
     def __init__(self, session: Session, h: Household, lang: str = "en"):
         self.s, self.h, self.fr = session, h, lang == "fr"
 
@@ -106,12 +107,23 @@ class Assistant:
         if not self.h.store_id:
             return self.say(self.t("Pick your store first, and I'll plan around its deals.", "Choisissez d'abord votre épicerie."),
                             [{"label": self.t("Answer the 10 questions", "Répondre aux 10 questions"), "to": "/setup"}])
-        for handler in (self.h_add_slot, self.h_swap, self.h_safety, self.h_budget, self.h_tonight, self.h_deals,
-                        self.h_day, self.h_list, self.h_cheaper, self.h_help):
+        # for varied wording: how far into the chat we are, and what was said last
+        self._text = text
+        self._turn = sum(1 for m in history if m.get("role") == "user")
+        self._last = next((m.get("content", "") for m in reversed(history) if m.get("role") == "assistant"), "")
+        handlers = (
+            self.h_privacy, self.h_edit, self.h_thanks, self.h_greet, self.h_about, self.h_why, self.h_how_choose, self.h_who,
+            self.h_free, self.h_language, self.h_recipe,
+            self.h_add_slot, self.h_swap, self.h_safety,
+            self.h_savings, self.h_scene, self.h_voila, self.h_store, self.h_quick, self.h_kids, self.h_healthy, self.h_veg,
+            self.h_waste, self.h_extremes,
+            self.h_budget, self.h_cheaper, self.h_tonight, self.h_deals, self.h_day, self.h_list, self.h_help,
+        )
+        for handler in handlers:
             out = handler(text, plan)
             if out:
                 return out
-        return self.ask_claude(message, history, plan) or self.fallback()
+        return self.ask_claude(message, history, plan) or self.smart_fallback(text)
 
     def say(self, reply: str, actions: list | None = None, changed: bool = False) -> dict:
         return {"reply": reply, "actions": actions or [], "plan_changed": changed}
@@ -122,10 +134,10 @@ class Assistant:
             return None
         return self.say(self.t(
             "Hi! I know your week, your store's deals and your household's allergies. Ask me things like "
-            "\"what's for Wednesday?\", \"swap Thursday\", \"am I under budget?\", \"is the pad thai safe for peanuts?\" "
+            "\"what's for Wednesday?\", \"swap Thursday\", \"am I under budget?\", \"is the butter chicken safe for milk?\" "
             "or \"add breakfasts\".",
             "Bonjour! Je connais votre semaine, les aubaines de votre épicerie et vos allergies. Essayez « qu'est-ce qu'on mange mercredi? », "
-            "« change jeudi », « suis-je dans mon budget? » ou « ajoute les déjeuners »."), self.suggestions())
+            "« change jeudi », « suis-je dans mon budget? », « comment faire la chaudrée? » ou « ajoute les déjeuners »."), self.suggestions())
 
     def h_day(self, text, plan):
         d = _day_in(text)
@@ -220,9 +232,16 @@ class Assistant:
         if not plan or not _has(text, "list", "shopping", "groceries", "liste", "epicerie"):
             return None
         data = plan_json(self.s, plan, self.h)
-        return self.say(self.t(f"Your list has {data['list_count']} items for {_money(data['total_cost'])}, sorted by aisle.",
-                               f"Votre liste compte {data['list_count']} articles pour {_money(data['total_cost'])}, triés par allée."),
-                        [{"label": self.t("Open my list", "Ouvrir ma liste"), "to": "/list"}])
+        on_deal = sum(1 for m in data["meals"] + data["extras"] for i in m["ingredients"] if i.get("deal_type"))
+        pantry = len({i["name"] for m in data["meals"] + data["extras"] for i in m["ingredients"] if i.get("in_pantry")})
+        return self.say(self.t(
+            f"Your list has {data['list_count']} items for {_money(data['total_cost'])}, sorted by aisle so you walk the store once. "
+            f"{data['local_count']} are Atlantic-grown or made, and {pantry} things you already have at home are left off. "
+            f"Tick items off as you shop, or send the whole list to Voilà.",
+            f"Votre liste compte {data['list_count']} articles pour {_money(data['total_cost'])}, classés par allée pour faire le tour une seule fois. "
+            f"{data['local_count']} viennent de l'Atlantique, et {pantry} produits que vous avez déjà à la maison n'y sont pas. "
+            f"Cochez les articles en magasinant, ou envoyez la liste à Voilà."),
+            [{"label": self.t("Open my list", "Ouvrir ma liste"), "to": "/list"}, {"label": self.t("Voilà cart", "Panier Voilà"), "to": "/voila"}])
 
     def h_add_slot(self, text, plan):
         for slot, words in SLOT_WORDS.items():
@@ -373,6 +392,8 @@ class Assistant:
                 {"label": self.t("Best deals", "Meilleures aubaines"), "ask": self.t("What are the best deals?", "Quelles sont les meilleures aubaines?")}]
 
     def fallback(self) -> dict:
+        if hasattr(self, "_text"):
+            return self.smart_fallback(self._text)
         return self.say(self.t(
             "I can help with your week: ask what's for a day, swap a dinner, check your budget, check a dish for an allergy, "
             "find deals or markdowns, or add breakfasts, lunches and snacks.",
