@@ -70,7 +70,7 @@ export default function NavBar() {
         <Link to={homeFor(me)} aria-label={`${APP_NAME} home`}><Logo /></Link>
         {role !== 'customer' && role !== 'guest' && (
           <span className="hidden sm:inline font-serif italic text-sm text-accent">
-            {role === 'admin' ? 'Head office' : me.store?.name?.replace(' (Demo)', '')}
+            {role === 'admin' ? t('Head office') : me.store?.name?.replace(' (Demo)', '')}
           </span>
         )}
         <div className="hidden xl:flex items-center gap-3 ml-3 2xl:gap-5 2xl:ml-6">

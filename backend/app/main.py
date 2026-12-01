@@ -49,6 +49,24 @@ def _schema_outdated() -> bool:
     return n < len(RECIPES) + len(MORE_RECIPES)
 
 
+def _sync_recipe_text() -> None:
+    """Recipe names and steps follow the code without rebuilding the demo database (keys never change)."""
+    from .models import Recipe
+    from .seed.data import MORE_RECIPES, RECIPES
+    want = {r[1]: (r[2], r[11]) for r in [("dinner", *x) for x in RECIPES] + MORE_RECIPES}
+    with Session(engine) as s:
+        changed = 0
+        for r in s.exec(select(Recipe)).all():
+            title, steps = want.get(r.key, (r.title, r.steps))
+            if (r.title, r.steps) != (title, steps):
+                r.title, r.steps = title, steps
+                s.add(r)
+                changed += 1
+        if changed:
+            s.commit()
+            log.info("Updated the text of %d recipes", changed)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     stale = DB_PATH.exists() and _schema_outdated()
@@ -62,6 +80,7 @@ async def lifespan(_: FastAPI):
         seed()
     else:
         from .maintenance import purge_guests
+        _sync_recipe_text()
         with Session(engine) as s:
             removed = purge_guests(s)
         if removed:

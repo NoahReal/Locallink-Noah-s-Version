@@ -197,3 +197,23 @@ def test_assistant_before_setup_is_finished():
         assert r.status_code == 200 and "10 questions" in r.json()["reply"]
         r = c.post("/api/assistant/chat", json={"message": "what's for dinner?", "history": []})
         assert r.status_code == 200 and "finish the 10 questions" in r.json()["reply"]
+
+
+def test_any_real_store_can_be_planned_from():
+    from app.directory import directory
+    seed(n_synthetic=10)
+    d = directory()
+    if not d:  # the directory file ships with the frontend
+        return
+    entry = next(k for k, v in d.items() if v["banner"] == "iga" and v["province"] == "NB")
+    with TestClient(app) as c:
+        c.post("/api/auth/guest")
+        st = c.post(f"/api/stores/directory/{entry}").json()
+        assert st["banner"] == "IGA" and not st["pilot"] and st["city"] == d[entry]["city"]
+        again = c.post(f"/api/stores/directory/{entry}").json()
+        assert again["id"] == st["id"]  # picked twice, created once
+        assert c.put("/api/household", json={"store_id": st["id"]}).status_code == 200
+        plan = c.post("/api/plans/generate", json={"keep_locked": False}).json()
+        assert plan["store"]["id"] == st["id"] and len(plan["meals"]) == 5 and plan["savings"] > 0
+        assert all(s["pilot"] for s in c.get("/api/stores").json())  # the pilot list stays the pilot list
+        assert c.post("/api/stores/directory/999999").status_code == 404

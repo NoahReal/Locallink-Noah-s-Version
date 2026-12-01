@@ -154,11 +154,11 @@ class KnowledgeMixin:
         store = self.s.get(Store, self.h.store_id)
         n = len(w["meals"]) if w else self.h.dinners_per_week
         en = (f"Three steps. First, you answer 10 quick questions: who's at your table, your budget, allergies, tastes and your store. "
-              f"Then Family Table reads this week's deals at {store.name} and plans {n} dinners (plus breakfasts, lunches and snacks if you like) "
+              f"Then Family Table reads this week's deals at {store.name.replace(' (Demo)', '')} and plans {n} dinners (plus breakfasts, lunches and snacks if you like) "
               f"that fit your budget and skip anything your household can't eat. Last, it turns the week into one shopping list in aisle order, "
               f"with every pack sized so little goes to waste.")
         fr = (f"Trois étapes. D'abord, vous répondez à 10 questions rapides : qui est à table, votre budget, vos allergies, vos goûts et votre épicerie. "
-              f"Ensuite, Family Table lit les aubaines de la semaine chez {store.name} et planifie {n} soupers (et, si vous voulez, les déjeuners, les dîners "
+              f"Ensuite, Family Table lit les aubaines de la semaine chez {store.name.replace(' (Demo)', '')} et planifie {n} soupers (et, si vous voulez, les déjeuners, les dîners "
               f"et les collations) qui respectent votre budget et évitent tout ce que votre foyer ne peut pas manger. Enfin, la semaine devient une seule "
               f"liste d'épicerie classée par allée, avec des formats choisis pour limiter le gaspillage.")
         if w:
@@ -316,9 +316,9 @@ class KnowledgeMixin:
         store = self.s.get(Store, self.h.store_id)
         city = self.s.get(City, store.city_id)
         return self.say(self.t(
-            f"You're shopping at {store.name} in {city.name}, open {store.hours}. All your prices and deals come from that store. "
+            f"You're shopping at {store.name.replace(' (Demo)', '')} in {city.name}" + (f", open {store.hours}" if store.hours else "") + ". All your prices and deals come from that store. "
             f"You can switch stores in your answers, or browse every Empire store on the map.",
-            f"Vous magasinez chez {store.name}, à {city.name}, ouvert {store.hours}. Tous vos prix et vos aubaines viennent de cette épicerie. "
+            f"Vous magasinez chez {store.name.replace(' (Demo)', '')}, à {city.name}" + (f", ouvert {store.hours}" if store.hours else "") + ". Tous vos prix et vos aubaines viennent de cette épicerie. "
             f"Vous pouvez changer d'épicerie dans vos réponses, ou voir tous les magasins Empire sur la carte."),
             [{"label": self.t("Change store", "Changer d'épicerie"), "to": "/setup?step=8"}, {"label": self.t("All stores", "Tous les magasins"), "to": "/stores"}])
 

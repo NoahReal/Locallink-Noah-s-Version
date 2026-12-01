@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { ALLERGEN_LABELS, money0 } from '../lib/format'
-import { t } from '../lib/i18n'
+import { getLang, t } from '../lib/i18n'
 
 /** A checkmark that draws itself. */
 export function AnimatedCheck({ className = 'size-3.5' }) {
@@ -16,7 +16,7 @@ export function AnimatedCheck({ className = 'size-3.5' }) {
 export function RollingNumber({ value, className = '' }) {
   const reduce = useReducedMotion()
   const digits = String(Math.round(value)).split('')
-  const fr = typeof document !== 'undefined' && document.documentElement.lang === 'fr'
+  const fr = getLang() === 'fr'
   return (
     <span className={`inline-flex items-baseline ${className}`} aria-label={money0(value)}>
       {!fr && <span aria-hidden>$</span>}

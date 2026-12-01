@@ -200,9 +200,9 @@ export default function Landing() {
         <div className="grid gap-8 lg:grid-cols-[1fr_1.6fr] lg:items-center">
           <div>
             <div className="kicker">{t("Where it runs")}</div>
-            <h2 className="display mt-3 text-3xl sm:text-4xl">{t("Halifax first, then every Maritime metro.")}</h2>
+            <h2 className="display mt-3 text-3xl sm:text-4xl">{t("Plan from any Empire store in Canada.")}</h2>
             <p className="mt-4 text-muted leading-relaxed">
-              {t('{n} demo stores across Halifax, Moncton, Saint John, Fredericton, Sydney, Charlottetown, Truro, New Glasgow, Bathurst, Amherst and Summerside.', { n: stores.data?.length || 24 })}
+              {t('Pick any of more than 1,100 Sobeys, Foodland, IGA, Safeway, FreshCo and other Empire stores in more than 360 towns and cities. The {n} pilot stores across Halifax, Moncton, Saint John, Fredericton, Sydney, Charlottetown, Truro, New Glasgow, Bathurst, Amherst and Summerside add same-day markdowns.', { n: stores.data?.length || 24 })}
             </p>
             <Link to="/stores" className="mt-5 inline-flex items-center gap-2 font-semibold text-primary"><MapPin className="size-4" />{t("Find your store")}</Link>
           </div>

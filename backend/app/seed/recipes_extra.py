@@ -286,7 +286,7 @@ EXTRA_RECIPES = [
      [("penne", .4), ("spinach", .6), ("mushrooms", 1), ("marinara", 1), ("mozzarella", .5)],
      "Cook pasta.\nSauté mushrooms and wilt spinach.\nMix with marinara and pasta in a dish; top with cheese.\nBake at 400°F for 20 min.",
      pasta("#c8442b", "penne", "spinach")),
-    ("dinner", "veggie_fried_rice", "Egg & Veggie Fried Rice", "asian", "egg", 20, E, True, True, "",
+    ("dinner", "veggie_fried_rice", "Freezer-Shortcut Vegetable Fried Rice", "asian", "egg", 20, E, True, True, "",
      [("rice", .15), ("eggs", .33), ("stir_fry_veg", .6), ("soy_sauce", .1), ("green_onion", .5)],
      "Use cold cooked rice.\nScramble eggs and set aside.\nStir-fry vegetables, add rice and soy sauce.\nFold in eggs and green onion.",
      bowl("egg", "peas", "carrot")),

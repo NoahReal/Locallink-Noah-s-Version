@@ -5,6 +5,7 @@ import { Card, Chip, ErrorBox, OriginChip, PageHeader, Spinner } from '../../com
 import { api } from '../../lib/api'
 import { useLoad } from '../../lib/app'
 import { ALLERGEN_LABELS } from '../../lib/format'
+import { t } from '../../lib/i18n'
 
 export default function Products() {
   const { data, loading, error, reload, setData } = useLoad(() => api('/admin/products'), [])
@@ -23,46 +24,46 @@ export default function Products() {
   if (error) return <ErrorBox error={error} onRetry={reload} />
   return (
     <div>
-      <PageHeader eyebrow="Head office" title="Product catalogue"
-        actions={<label className="flex h-10 items-center gap-2 rounded-lg border border-line bg-surface px-4"><Search className="size-4 text-muted" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter" aria-label="Filter products" className="bg-transparent outline-none w-40" /></label>}>
-        {data.length} synthetic products. Regular prices are editable (click a price). Stock flags roll up across all demo stores.
+      <PageHeader eyebrow={t('Head office')} title={t('Product catalogue')}
+        actions={<label className="flex h-10 items-center gap-2 rounded-lg border border-line bg-surface px-4"><Search className="size-4 text-muted" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Filter')} aria-label={t('Filter products')} className="bg-transparent outline-none w-40" /></label>}>
+        {t('{n} synthetic products. Regular prices are editable (click a price). Stock flags roll up across all pilot stores.', { n: data.length })}
       </PageHeader>
       <ErrorBox error={err} />
       <Card className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="text-left text-muted"><tr><th className="p-3">Product</th><th className="p-3">Aisle</th><th className="p-3 text-right">Regular</th><th className="p-3">Allergens (verified)</th><th className="p-3">Stock</th></tr></thead>
+          <thead className="text-left text-muted"><tr><th className="p-3">{t('Product')}</th><th className="p-3">{t('Aisle')}</th><th className="p-3 text-right">{t('Regular')}</th><th className="p-3">{t('Allergens (verified)')}</th><th className="p-3">{t('Stock')}</th></tr></thead>
           <tbody>
             {rows.map((p) => (
               <tr key={p.id} className="border-t border-line">
                 <td className="p-3">
                   <div className="flex items-center gap-3">
                     <FoodImg kind="products" k={p.key} category={p.category} group={p.swap_group || p.group} className="size-10 shrink-0" rounded="rounded-lg" />
-                    <div><div className="font-semibold">{p.name}</div><div className="text-xs text-muted">{p.category} · {p.pack_label}</div></div>
+                    <div><div className="font-semibold">{p.name}</div><div className="text-xs text-muted">{t(p.category)} · {p.pack_label}</div></div>
                     <OriginChip origin={p.origin} />
                   </div>
                 </td>
                 <td className="p-3 text-muted">{p.aisle}</td>
                 <td className="p-3 text-right">
-                  <input defaultValue={p.regular_price.toFixed(2)} onBlur={(e) => setPrice(p, e.target.value)} aria-label={`Regular price for ${p.name}`}
+                  <input defaultValue={p.regular_price.toFixed(2)} onBlur={(e) => setPrice(p, e.target.value)} aria-label={t('Regular price for {name}', { name: p.name })}
                     className="w-20 rounded-lg border border-transparent bg-transparent px-2 py-1 text-right num font-semibold hover:border-line focus:border-primary" />
                 </td>
                 <td className="p-3">
                   <div className="flex flex-wrap gap-1">
-                    {p.allergens.map((a) => <Chip key={a} className="bg-danger-soft text-danger">{ALLERGEN_LABELS[a]}</Chip>)}
-                    {p.pending_tags > 0 && <Chip className="bg-gold-soft text-gold">{p.pending_tags} pending</Chip>}
-                    {!p.allergens.length && !p.pending_tags && <span className="text-muted">none</span>}
+                    {p.allergens.map((a) => <Chip key={a} className="bg-danger-soft text-danger">{t(ALLERGEN_LABELS[a])}</Chip>)}
+                    {p.pending_tags > 0 && <Chip className="bg-gold-soft text-gold">{t('{n} pending', { n: p.pending_tags })}</Chip>}
+                    {!p.allergens.length && !p.pending_tags && <span className="text-muted">{t('none')}</span>}
                   </div>
                 </td>
                 <td className="p-3 text-xs">
-                  {p.stores_out > 0 && <Chip className="bg-danger-soft text-danger">Out at {p.stores_out}</Chip>}{' '}
-                  {p.stores_overstocked > 0 && <Chip>Overstock at {p.stores_overstocked}</Chip>}
+                  {p.stores_out > 0 && <Chip className="bg-danger-soft text-danger">{t('Out at {n}', { n: p.stores_out })}</Chip>}{' '}
+                  {p.stores_overstocked > 0 && <Chip>{t('Overstock at {n}', { n: p.stores_overstocked })}</Chip>}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </Card>
-      <p className="mt-3 text-xs text-muted">Regular shelf prices in CAD. Foodland stores apply a +3% banner factor.</p>
+      <p className="mt-3 text-xs text-muted">{t('Regular shelf prices in CAD. Each banner applies its own price level, for example +3% at Foodland.')}</p>
     </div>
   )
 }

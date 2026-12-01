@@ -55,7 +55,8 @@ def household_json(h: Household, session: Session) -> dict:
 
 def store_json(s: Store, session: Session) -> dict:
     city = session.get(City, s.city_id)
-    return {**s.model_dump(), "city": city.name, "province": city.province}
+    return {**s.model_dump(), "name": s.name.replace(" (Demo)", ""), "city": city.name, "province": city.province,
+            "pilot": s.name.endswith("(Demo)")}
 
 
 def product_json(p: Product, tags: list[ProductTag] | None = None) -> dict:

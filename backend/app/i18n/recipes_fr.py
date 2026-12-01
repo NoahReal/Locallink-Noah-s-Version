@@ -236,7 +236,7 @@ RECIPES_FR = {
         "Faites tremper les nouilles.\nFaites sauter les légumes avec l'ail.\nPoussez-les sur le côté et brouillez les œufs.\nMélangez le tout avec les nouilles et la sauce soya."),
     "spinach_ricotta_pasta": ("Gratin de pâtes aux épinards et champignons",
         "Faites cuire les pâtes.\nFaites sauter les champignons et tomber les épinards.\nMélangez avec la sauce marinara et les pâtes dans un plat; couvrez de fromage.\nFaites cuire à 400 °F pendant 20 min."),
-    "veggie_fried_rice": ("Riz frit aux œufs et aux légumes",
+    "veggie_fried_rice": ("Riz frit express aux légumes surgelés",
         "Utilisez du riz cuit froid.\nBrouillez les œufs et réservez.\nFaites sauter les légumes, ajoutez le riz et la sauce soya.\nIncorporez les œufs et l'oignon vert."),
     "shakshuka": ("Shakshuka et rôties",
         "Faites revenir l'oignon et les poivrons avec le cumin et le paprika.\nAjoutez les tomates et laissez mijoter 8 min.\nFaites des puits, cassez-y les œufs et couvrez jusqu'à ce qu'ils soient pris.\nGarnissez de feta; servez avec des rôties."),

@@ -49,7 +49,11 @@ STORES = [
     ("Sobeys", "Sobeys Summerside (Demo)", "Summerside", 46.3950, -63.7800),
 ]
 
-BANNER_PRICE_FACTOR = {"Sobeys": 1.00, "Foodland": 1.03}
+BANNER_PRICE_FACTOR = {"Sobeys": 1.00, "Foodland": 1.03, "Safeway": 1.02, "IGA": 1.00, "FreshCo": 0.94,
+                       "Thrifty Foods": 1.04, "Farm Boy": 1.05, "Longo's": 1.06, "Marché Tradition": 1.02,
+                       "Lawtons Drugs": 1.10, "Needs Convenience": 1.12}
+# which banner's flyer and Scene+ offers a store gets (the demo data has Sobeys and Foodland flyers)
+FLYER_BANNER = {"Foodland": "Foodland", "Needs Convenience": "Foodland", "Lawtons Drugs": "Foodland"}
 
 # Diet tags derived from a product "kind":
 # P plant, V vegetarian-not-vegan (honey), D dairy, E egg, F fish, S shellfish,

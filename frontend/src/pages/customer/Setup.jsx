@@ -1,10 +1,10 @@
 import {
-  ArrowLeft, ArrowRight, Baby, Check, Coffee, Cookie, Sandwich, Leaf, LocateFixed, Minus, Plus, Printer, Recycle, Salad, Star, Type, Users, UtensilsCrossed,
+  ArrowLeft, ArrowRight, Baby, Check, Coffee, Cookie, Sandwich, Leaf, Minus, Plus, Printer, Recycle, Salad, Star, Type, Users, UtensilsCrossed,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import FoodImg from '../../components/FoodImg'
-import MapView from '../../components/MapView'
+import StorePicker from '../../components/StorePicker'
 import { Button, ErrorBox, Spinner, Toggle } from '../../components/ui'
 import { api } from '../../lib/api'
 import { useApp } from '../../lib/app'
@@ -132,7 +132,6 @@ export default function Setup() {
   const [err, setErr] = useState(null)
   const [busy, setBusy] = useState(false)
   const [reveal, setReveal] = useState(null)
-  const [locating, setLocating] = useState(false)
   const headingRef = useRef(null)
   const firstRender = useRef(true)
   // After each question change: jump to the top once the new question has rendered (scrolling before the
@@ -192,17 +191,6 @@ export default function Setup() {
       setReveal(plan)
       window.scrollTo({ top: 0 })
     } catch (e) { setErr(e) } finally { setBusy(false) }
-  }
-
-  const locate = () => {
-    if (!navigator.geolocation) return
-    setLocating(true)
-    navigator.geolocation.getCurrentPosition((pos) => {
-      const { latitude, longitude } = pos.coords
-      const nearest = [...allStores].sort((a, b) => ((a.lat - latitude) ** 2 + (a.lng - longitude) ** 2) - ((b.lat - latitude) ** 2 + (b.lng - longitude) ** 2))[0]
-      if (nearest) set({ store_id: nearest.id, city_id: nearest.city_id })
-      setLocating(false)
-    }, () => setLocating(false), { timeout: 8000 })
   }
 
   const summary = (i) => {
@@ -352,29 +340,7 @@ export default function Setup() {
           )}
 
           {S.key === 'store' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <select value={h.city_id || ''} onChange={(e) => set({ city_id: +e.target.value, store_id: cities.find((c) => c.id === +e.target.value)?.stores[0]?.id })}
-                  aria-label={t("City")} className="h-11 rounded-lg border border-line-strong bg-surface px-3 font-semibold">
-                  <option value="" disabled>{t("Choose your city…")}</option>
-                  {cities.map((c) => <option key={c.id} value={c.id}>{c.name}, {c.province}</option>)}
-                </select>
-                <Button variant="ghost" onClick={locate} busy={locating}><LocateFixed className="size-4" /> {t("Use my location")}</Button>
-              </div>
-              <MapView className="h-72" maxZoom={12} showLabels={!!h.city_id}
-                markers={(h.city_id ? cities.find((c) => c.id === h.city_id)?.stores || [] : allStores).map((s, i) => ({
-                  id: s.id, lat: s.lat, lng: s.lng, n: h.city_id ? i + 1 : '', tone: s.id === h.store_id ? 'accent' : '',
-                  label: s.name.replace(' (Demo)', ''), tooltip: s.name, onClick: () => set({ store_id: s.id, city_id: s.city_id }),
-                }))} />
-              <div className="grid gap-2 sm:grid-cols-2">
-                {(h.city_id ? cities.find((c) => c.id === h.city_id)?.stores || [] : []).map((s) => (
-                  <button key={s.id} onClick={() => set({ store_id: s.id })} aria-pressed={h.store_id === s.id}
-                    className={`rounded-lg border p-4 text-left transition ${h.store_id === s.id ? 'border-accent bg-accent-soft ring-1 ring-accent' : 'border-line-strong hover:border-ink'}`}>
-                    <div className="font-semibold">{s.name.replace(' (Demo)', '')}</div><div className="text-sm text-muted">{s.banner} · open {s.hours}</div>
-                  </button>
-                ))}
-              </div>
-            </div>
+            <StorePicker h={h} set={set} cities={cities} onStoreAdded={() => api('/cities').then(setCities).catch(() => {})} />
           )}
 
           {S.key === 'priorities' && (

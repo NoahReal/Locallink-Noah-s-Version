@@ -45,7 +45,7 @@ def me_json(u: User, session: Session) -> dict:
     return {
         "id": u.id, "name": u.name, "email": u.email, "role": u.role, "guest": u.guest,
         "example": u.guest and u.email.startswith("guest-"),  # the ready-made Halifax example family
-        "store": {"id": store.id, "name": store.name} if store else None,
+        "store": {"id": store.id, "name": store.name.replace(" (Demo)", "")} if store else None,
         "onboarded": bool(h and h.completed_onboarding),
         "large_text": bool(h and h.large_text),
     }

@@ -86,7 +86,9 @@ export function ErrorBox({ error, onRetry }) {
   return (
     <div role="alert" className="rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-danger flex items-center justify-between gap-3">
       <span>{error.message || String(error)}</span>
-      {onRetry && <Button size="sm" variant="ghost" onClick={onRetry}>{t("Try again")}</Button>}
+      {(onRetry || error.status === 0 || error.status >= 500) && (
+        <Button size="sm" variant="ghost" onClick={onRetry || (() => window.location.reload())}>{t("Try again")}</Button>
+      )}
     </div>
   )
 }

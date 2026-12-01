@@ -75,9 +75,12 @@ def overview(user: User = Depends(admin), session: Session = Depends(get_session
     households = session.exec(select(Household).where(Household.completed_onboarding == True)).all()  # noqa: E712
     hh_city = Counter(h.city_id for h in households)
     city_rows = []
+    pilot_cities = {s.city_id for s in stores.values() if s.name.endswith("(Demo)")}
     for cid, c in cities.items():
         cp = [p for p in plans if stores[p.store_id].city_id == cid]
         n_h = hh_city.get(cid, 0)
+        if cid not in pilot_cities and not cp:
+            continue  # a town someone picked from the store finder, with no plans yet
         hidden = n_h < K_ANON_MIN
         city_rows.append({
             "city": c.name, "province": c.province, "households": None if hidden else n_h,
@@ -92,6 +95,8 @@ def overview(user: User = Depends(admin), session: Session = Depends(get_session
     hh_store = Counter(h.store_id for h in households)
     for sid, s in stores.items():
         n = hh_store.get(sid, 0)
+        if not s.name.endswith("(Demo)") and n < K_ANON_MIN:
+            continue  # stores added from the store finder appear once they have enough households to show
         wk_plans = [p for p in this_week if p.store_id == sid]
         store_rows.append({**store_json(s, session), "households": n if n >= K_ANON_MIN else None,
                            "plans_this_week": len(wk_plans) if n >= K_ANON_MIN else None, "suppressed": n < K_ANON_MIN,

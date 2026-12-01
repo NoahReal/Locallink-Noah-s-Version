@@ -10,7 +10,7 @@ from sqlmodel import Session, select
 from ..timeutil import ATLANTIC, utcnow
 from ..models import (Deal, Household, RecipeFeedback, MealPlan, MealPlanItem, Product, ProductTag, Recipe,
                       RecipeIngredient, ShoppingListItem, Store, StoreInventory)
-from ..seed.data import BANNER_PRICE_FACTOR
+from ..seed.data import BANNER_PRICE_FACTOR, FLYER_BANNER
 from .engine import P, Catalog, Profile, R, PlanResult, build_plan, build_week
 
 ORIGIN = {"L": "local_atlantic", "C": "canadian", "I": "import"}
@@ -28,7 +28,8 @@ def active_deals(session: Session, store: Store, now: datetime | None = None) ->
     rows = session.exec(
         select(Deal).where(Deal.starts_at <= now, Deal.ends_at >= now)
     ).all()
-    return [d for d in rows if d.store_id == store.id or (d.store_id is None and d.banner in (None, store.banner))]
+    flyer = FLYER_BANNER.get(store.banner, "Sobeys")
+    return [d for d in rows if d.store_id == store.id or (d.store_id is None and d.banner in (None, flyer))]
 
 
 def load_catalog(session: Session, store: Store) -> Catalog:

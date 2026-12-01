@@ -11,6 +11,7 @@ import { api } from '../lib/api'
 import { useApp, useLoad } from '../lib/app'
 import { BANNERS, BANNER_ORDER, MARITIMES, PROVINCES, PROVINCE_ORDER, km } from '../lib/banners'
 import { t, tx } from '../lib/i18n'
+import { useDirectory } from '../lib/directory'
 
 const KIND_ICON = { grocery: ShoppingBag, pharmacy: Pill, convenience: StoreIcon }
 const fmtKm = (d) => (d < 10 ? `${d.toFixed(1)} km` : `${Math.round(d)} km`)
@@ -32,25 +33,6 @@ function prettyHours(raw) {
 const placeOf = (s) => (s.city ? `${s.city}, ${s.province}` : t(PROVINCES[s.province] || s.province))
 
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-function useDirectory() {
-  const [state, setState] = useState({ loading: true })
-  useEffect(() => {
-    fetch('/data/empire-stores.json')
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('Store directory unavailable'))))
-      .then((d) => {
-        const f = d.fields
-        const stores = d.stores.map(([id, ...row]) => {
-          const o = { id: `e${id}` }
-          f.forEach((k, i) => { o[k] = row[i] })
-          return o
-        })
-        setState({ loading: false, stores, approximate: d.approximate, source: d.source })
-      })
-      .catch((error) => setState({ loading: false, error }))
-  }, [])
-  return state
-}
 
 /** Counts up to `value` once it scrolls into view. */
 function CountUp({ value, className = '' }) {
@@ -269,7 +251,9 @@ export default function Stores() {
   const choose = async (p) => {
     setBusy(true); setMsg(null)
     try {
-      await api('/household', { method: 'PUT', body: { store_id: p.pid } })
+      // a pilot store already exists on the server; any other real store is added the first time it's picked
+      const st = p.pilot ? { id: p.pid } : await api(`/stores/directory/${p.num}`, { method: 'POST' })
+      await api('/household', { method: 'PUT', body: { store_id: st.id } })
       household.reload()
       setMsg(t('{store} is now your store. Re-plan your week to use its deals.', { store: p.name.replace(' (Demo)', '') }))
     } catch (e) { setMsg(e.message) } finally { setBusy(false) }
@@ -483,7 +467,7 @@ export default function Stores() {
                 )}
 
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  {sel.pilot && me?.role === 'customer' && (household.data?.store_id === sel.pid
+                  {me?.role === 'customer' && (sel.pilot ? household.data?.store_id === sel.pid : household.data?.store?.name === (sel.label || sel.name)
                     ? <Chip className="bg-ok-soft text-ok"><Check className="size-3" />{t('Your store')}</Chip>
                     : <Button size="sm" busy={busy} onClick={() => choose(sel)}>{t('Make this my store')}</Button>)}
                   {sel.pilot && me?.role !== 'customer' && <Link to="/" className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-semibold text-surface hover:bg-primary-strong">{t('Try Family Table here')}<ArrowRight className="size-3.5" /></Link>}

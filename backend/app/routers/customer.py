@@ -89,10 +89,23 @@ def cities(session: Session = Depends(get_session)):
     return out
 
 
+@router.post("/stores/directory/{entry_id}")
+def store_from_directory(entry_id: int, user: User = Depends(current_user), session: Session = Depends(get_session)):
+    """Any real Empire store from the store finder, ready to plan from (added the first time it's picked)."""
+    from ..directory import store_for
+    st = store_for(session, entry_id)
+    if not st:
+        raise HTTPException(404, "That store isn't in the directory")
+    return store_json(st, session)
+
+
 @router.get("/stores")
 def stores(session: Session = Depends(get_session)):
+    """The pilot stores (store-level stock and markdowns). Stores added from the directory aren't listed here."""
     out = []
     for s in session.exec(select(Store)).all():
+        if not s.name.endswith("(Demo)"):
+            continue
         d = store_json(s, session)
         deals = active_deals(session, s)
         d["deal_count"] = len(deals)

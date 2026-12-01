@@ -1,4 +1,7 @@
-const isFr = () => typeof document !== 'undefined' && document.documentElement.lang === 'fr'
+import { getLang } from './i18n'
+
+// the app's language setting (the <html lang> attribute is fr-CA and is set a moment after the first render)
+const isFr = () => getLang() === 'fr'
 const NBSP = '\u00a0'
 const group = (s) => s.replace(/\B(?=(\d{3})+(?!\d))/g, isFr() ? NBSP : ',')
 /** $1,234.50 in English, 1 234,50 $ in French (Canadian conventions). */

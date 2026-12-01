@@ -4,6 +4,7 @@ import { Card, Chip, ErrorBox, PageHeader, Spinner } from '../../components/ui'
 import { api } from '../../lib/api'
 import { useLoad } from '../../lib/app'
 import { StorePicker, useStoreParam } from './common'
+import { t } from '../../lib/i18n'
 
 const TONE = {
   'Re-order': 'bg-danger-soft text-danger', 'Pull forward from backroom': 'bg-gold-soft text-gold',
@@ -24,16 +25,15 @@ export default function Demand() {
   if (error) return <ErrorBox error={error} onRetry={reload} />
   return (
     <div>
-      <PageHeader eyebrow={data.store.name.replace(' (Demo)', '')} title="Planned demand"
+      <PageHeader eyebrow={data.store.name.replace(' (Demo)', '')} title={t('Planned demand')}
         actions={isAdmin && <StorePicker sid={sid} setSid={setSid} />}>
-        What shoppers at this store have planned this week, against what's on hand. Use "Help move this" to have the
-        planner favour overstocked fresh items. It's capped so shopper savings always come first.
+        {t("What shoppers at this store have planned this week, against what's on hand. Use \"Help move this\" to have the planner favour overstocked fresh items. It's capped so shopper savings always come first.")}
       </PageHeader>
       <ErrorBox error={err} />
       <Card className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="text-left text-muted">
-            <tr><th className="p-3">Product</th><th className="p-3 text-right">Planned</th><th className="p-3 text-right">Households</th><th className="p-3 text-right">On hand</th><th className="p-3">Action</th><th className="p-3">Help move this</th></tr>
+            <tr><th className="p-3">{t('Product')}</th><th className="p-3 text-right">{t('Planned')}</th><th className="p-3 text-right">{t('Households')}</th><th className="p-3 text-right">{t('On hand')}</th><th className="p-3">{t('Action')}</th><th className="p-3">{t('Help move this')}</th></tr>
           </thead>
           <tbody>
             {data.rows.map((r) => (
@@ -41,15 +41,15 @@ export default function Demand() {
                 <td className="p-3">
                   <div className="flex items-center gap-3">
                     <FoodImg kind="products" k={r.product.key} category={r.product.category} group={r.product.swap_group || r.product.group} className="size-10 shrink-0" rounded="rounded-lg" />
-                    <div><div className="font-semibold">{r.product.name}</div><div className="text-xs text-muted">{r.product.category} · usual {r.expected_weekly}/wk</div></div>
+                    <div><div className="font-semibold">{r.product.name}</div><div className="text-xs text-muted">{t(r.product.category)} · {t('usual {n}/wk', { n: r.expected_weekly })}</div></div>
                   </div>
                 </td>
                 <td className="p-3 text-right font-bold num">{r.planned_packs}</td>
                 <td className="p-3 text-right num">{r.households}</td>
                 <td className="p-3 text-right num">{r.on_hand}</td>
-                <td className="p-3"><Chip className={TONE[r.status]}>{r.status}</Chip></td>
+                <td className="p-3"><Chip className={TONE[r.status]}>{t(r.status)}</Chip></td>
                 <td className="p-3">
-                  <input type="range" min={0} max={1} step={0.1} value={r.push_weight} aria-label={`Help move ${r.product.name}`}
+                  <input type="range" min={0} max={1} step={0.1} value={r.push_weight} aria-label={t('Help move {name}', { name: r.product.name })}
                     onChange={(e) => setPush(r.product.id, +e.target.value)} className="w-28 accent-[var(--primary)]" />
                   <span className="ml-2 text-xs text-muted num">{Math.round(r.push_weight * 100)}%</span>
                 </td>
@@ -58,7 +58,7 @@ export default function Demand() {
           </tbody>
         </table>
       </Card>
-      <p className="mt-4 text-xs text-muted">Privacy: only totals are shown here. Teammates never see who planned what.</p>
+      <p className="mt-4 text-xs text-muted">{t('Privacy: only totals are shown here. Teammates never see who planned what.')}</p>
     </div>
   )
 }
