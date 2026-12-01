@@ -63,7 +63,7 @@ function WeekGrid({ h }) {
               <th scope="row" className="py-1 text-left font-medium">{name}</th>
               {DAY_SHORT_EN.map((d, i) => (
                 <td key={d} className="py-1 text-center">
-                  <motion.span className="mx-auto block size-3.5 rounded-full" aria-label={days.includes(i) ? t('planned') : t('not planned')}
+                  <motion.span role="img" className="mx-auto block size-3.5 rounded-full" aria-label={days.includes(i) ? t('planned') : t('not planned')}
                     animate={{ backgroundColor: days.includes(i) ? (slot === 'dinner' ? 'var(--primary)' : 'var(--accent)') : 'var(--surface-2)' }} transition={{ duration: 0.25 }} />
                 </td>
               ))}
