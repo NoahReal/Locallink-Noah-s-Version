@@ -17,7 +17,11 @@ ALLERGENS = {"peanut": "arachides", "tree nut": "noix", "milk": "lait", "egg": "
              "mustard": "moutarde"}
 DIETS = {"vegetarian": "végétarien", "vegan": "végétalien", "pescatarian": "pescétarien", "halal": "halal",
          "no_pork": "sans porc", "no pork": "sans porc"}
-CUISINES = {"American": "américaine", "Asian": "asiatique", "Canadian": "canadienne", "Indian": "indienne",
+PICKS = {"Pasta night": "soirée pâtes", "Soups & stews": "soupes et ragoûts", "Taco & burrito night": "soirée tacos et burritos",
+         "BBQ & grill": "BBQ et grillades", "Sheet-pan & one-pot": "plaque et chaudron", "Rice & grain bowls": "bols de riz et de céréales",
+         "Breakfast for dinner": "déjeuner pour souper", "Meatless favourites": "plats sans viande", "A bit spicy": "un peu épicé",
+         "Fish & seafood": "poisson et fruits de mer"}
+CUISINES = {"Greek": "grecque", "Thai-inspired": "d'inspiration thaïe", "Chinese-style": "de style chinois", "American": "américaine", "Asian": "asiatique", "Canadian": "canadienne", "Indian": "indienne",
             "Italian": "italienne", "Maritime": "des Maritimes", "Mediterranean": "méditerranéenne",
             "Mexican": "mexicaine", "Middle Eastern": "moyen-orientale"}
 DAYS = {"Mon": "lun.", "Tue": "mar.", "Wed": "mer.", "Thu": "jeu.", "Fri": "ven.", "Sat": "sam.", "Sun": "dim.",
@@ -136,6 +140,8 @@ def reason(text: str) -> str:
         return f"{m.group(1)} produit{'s' if m.group(1) != '1' else ''} de l'Atlantique : {names(m.group(2))}"
     if m := re.fullmatch(r"You said you love (.+) food", text):
         return f"Vous avez dit aimer la cuisine {CUISINES.get(m.group(1), m.group(1).lower())}"
+    if m := re.fullmatch(r"One of your picks: (.+)", text):
+        return f"Un de vos choix : {PICKS.get(m.group(1), m.group(1))}"
     if m := re.fullmatch(r"Ready in (\d+) min", text):
         return f"Prêt en {m.group(1)} min"
     if m := re.fullmatch(r"Checked against: (.+)", text):

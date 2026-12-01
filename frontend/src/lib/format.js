@@ -27,6 +27,10 @@ export const DIET_LABELS = {
 export const CUISINE_LABELS = {
   american: 'Diner classics', asian: 'Asian', canadian: 'Canadian comfort', indian: 'Indian', italian: 'Italian',
   maritime: 'Maritime & seafood', mediterranean: 'Mediterranean', mexican: 'Mexican', middle_eastern: 'Middle Eastern',
+  greek: 'Greek', thai: 'Thai-inspired', chinese: 'Chinese-style',
+  pasta: 'Pasta night', soups_stews: 'Soups & stews', tacos: 'Taco & burrito night', bbq_grill: 'BBQ & grill',
+  one_pan: 'Sheet-pan & one-pot', bowls: 'Rice & grain bowls', breakfast_dinner: 'Breakfast for dinner',
+  meatless: 'Meatless favourites', spicy: 'A bit spicy', seafood_night: 'Fish & seafood',
 }
 export const label = (s) => (s || '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
 

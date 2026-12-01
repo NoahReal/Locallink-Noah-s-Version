@@ -217,3 +217,15 @@ def test_any_real_store_can_be_planned_from():
         assert plan["store"]["id"] == st["id"] and len(plan["meals"]) == 5 and plan["savings"] > 0
         assert all(s["pilot"] for s in c.get("/api/stores").json())  # the pilot list stays the pilot list
         assert c.post("/api/stores/directory/999999").status_code == 404
+
+
+def test_taste_picks_steer_the_week():
+    seed(n_synthetic=10)
+    with TestClient(app) as c:
+        c.post("/api/auth/guest")
+        tastes = c.get("/api/meta").json()["tastes"]
+        assert len(tastes) >= 20 and all(x["dinners"] >= 3 for x in tastes)
+        c.put("/api/household", json={"cuisines": ["soups_stews"]})
+        plan = c.post("/api/plans/generate", json={"keep_locked": False}).json()
+        picked = [m for m in plan["meals"] if any(r["text"] == "One of your picks: Soups & stews" for r in m["reasons"])]
+        assert len(picked) >= 2

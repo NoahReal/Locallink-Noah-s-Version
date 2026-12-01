@@ -53,6 +53,7 @@ class R:  # recipe view
     healthy: bool
     ingredients: list[tuple[int, float]]  # (product_id, packs for 4 servings)
     meal: str = "dinner"  # dinner | breakfast | lunch | snack
+    tags: frozenset = frozenset()  # cuisine plus taste tags (app/tastes.py)
 
 
 @dataclass
@@ -257,7 +258,7 @@ def score(rr: ResolvedRecipe, basket: dict[int, float], cat: Catalog, prof: Prof
                 for p, pk in rr.lines) / total_packs
     points = min(1.0, sum(p.scene_points for p, _ in rr.lines) / 400)
     store = sum(pk * p.push for p, pk in rr.lines) / total_packs
-    cuisine = (1.0 if rr.recipe.cuisine in prof.cuisines else 0.0) if prof.cuisines else 0.5
+    cuisine = (1.0 if (rr.recipe.tags or {rr.recipe.cuisine}) & prof.cuisines else 0.0) if prof.cuisines else 0.5
     kid = 1.0 if (prof.kids and rr.recipe.kid_friendly) else 0.0
     healthy = 1.0 if rr.recipe.healthy else 0.0
 
@@ -315,8 +316,13 @@ def explain(rr: ResolvedRecipe, feats: dict, prof: Profile, earlier: dict[int, s
     local = [p.name for p, _ in rr.lines if p.origin == "local_atlantic"]
     if local and (prof.prefer_local or len(local) >= 2):
         add("local", f"{len(local)} Atlantic-grown or made: {', '.join(local[:2])}")
-    if prof.cuisines and rr.recipe.cuisine in prof.cuisines:
-        add("taste", f"You said you love {rr.recipe.cuisine.replace('_', ' ').title()} food")
+    if prof.cuisines:
+        from ..tastes import is_cuisine, label
+        hits = sorted((rr.recipe.tags or {rr.recipe.cuisine}) & prof.cuisines, key=lambda x: (not is_cuisine(x), x))
+        if hits and is_cuisine(hits[0]):
+            add("taste", f"You said you love {label(hits[0])} food")
+        elif hits:
+            add("taste", f"One of your picks: {label(hits[0])}")
     if rr.recipe.id in prof.liked:
         add("taste", "You gave this one a thumbs up")
     if prof.kids and rr.recipe.kid_friendly:

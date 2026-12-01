@@ -11,6 +11,7 @@ from ..timeutil import ATLANTIC, utcnow
 from ..models import (Deal, Household, RecipeFeedback, MealPlan, MealPlanItem, Product, ProductTag, Recipe,
                       RecipeIngredient, ShoppingListItem, Store, StoreInventory)
 from ..seed.data import BANNER_PRICE_FACTOR, FLYER_BANNER
+from ..tastes import tags_for
 from .engine import P, Catalog, Profile, R, PlanResult, build_plan, build_week
 
 ORIGIN = {"L": "local_atlantic", "C": "canadian", "I": "import"}
@@ -66,7 +67,8 @@ def load_catalog(session: Session, store: Store) -> Catalog:
         ings.setdefault(ri.recipe_id, []).append((ri.product_id, ri.packs))
     recipes = {
         r.id: R(r.id, r.key, r.title, r.cuisine, r.protein, r.cook_min, r.difficulty,
-                r.kid_friendly, r.healthy, ings.get(r.id, []), r.meal)
+                r.kid_friendly, r.healthy, ings.get(r.id, []), r.meal,
+                tags_for(r.key, r.title, r.cuisine, r.protein, r.meal))
         for r in session.exec(select(Recipe)).all()
     }
     return Catalog(products, recipes)

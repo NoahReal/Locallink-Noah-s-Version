@@ -73,10 +73,22 @@ def pantry_catalog(session: Session) -> list[dict]:
 @router.get("/meta")
 def meta(session: Session = Depends(get_session)):
     return {
-        "app_name": APP_NAME, "allergens": ALLERGENS, "diets": DIETS, "cuisines": CUISINES,
+        "app_name": APP_NAME, "allergens": ALLERGENS, "diets": DIETS, "cuisines": CUISINES, "tastes": _tastes(session),
         "pantry_staples": PANTRY_STAPLES, "pantry_catalog": pantry_catalog(session),
         "ai_enabled": AI_ENABLED, "aisles": AISLES,
     }
+
+
+def _tastes(s: Session) -> list[dict]:
+    """Setup question 6: base cuisines plus taste tags, each with how many dinners it matches."""
+    from ..tastes import EXTRA, tags_for
+    counts: dict[str, int] = {}
+    for r in s.exec(select(Recipe).where(Recipe.meal == "dinner")).all():
+        for tag in tags_for(r.key, r.title, r.cuisine, r.protein, r.meal):
+            counts[tag] = counts.get(tag, 0) + 1
+    out = [{"key": c, "group": "cuisine", "dinners": counts.get(c, 0)} for c in CUISINES]
+    out += [{"key": k, "group": g, "dinners": counts.get(k, 0)} for k, (_, g) in EXTRA.items()]
+    return out
 
 
 @router.get("/cities")

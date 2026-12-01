@@ -290,7 +290,18 @@ export default function Setup() {
 
           {S.key === 'taste' && (
             <div className="space-y-8">
-              <Pick options={meta.cuisines} selected={h.cuisines} labels={CUISINE_LABELS} onToggle={(v) => toggleIn('cuisines', v)} />
+              {meta.tastes ? (
+                <div className="space-y-5">
+                  {[['cuisine', t('Cuisines')], ['meal', t('Kinds of meals')]].map(([g, title]) => (
+                    <div key={g}>
+                      <div className="mb-2 text-sm font-semibold text-muted">{title}</div>
+                      <Pick options={meta.tastes.filter((x) => x.group === g).sort((a, b) => t(CUISINE_LABELS[a.key] || a.key).localeCompare(t(CUISINE_LABELS[b.key] || b.key))).map((x) => x.key)}
+                        selected={h.cuisines} labels={CUISINE_LABELS} onToggle={(v) => toggleIn('cuisines', v)} />
+                    </div>
+                  ))}
+                  <p className="text-sm text-muted">{t('Pick as many as you like. Each one nudges your week toward those dinners; nothing is ruled out.')}</p>
+                </div>
+              ) : <Pick options={meta.cuisines} selected={h.cuisines} labels={CUISINE_LABELS} onToggle={(v) => toggleIn('cuisines', v)} />}
               <LeaveOutPicker value={h.dislikes} onChange={(v) => set({ dislikes: v })} catalog={meta.pantry_catalog || []} />
             </div>
           )}
