@@ -12,7 +12,7 @@ from sqlmodel import Session, select
 
 from ..auth import require_role
 from ..db import get_session
-from ..models import Deal, MealPlan, MealPlanItem, MissingReport, Product, Store, StoreInventory, User
+from ..models import Deal, Household, MealPlan, MealPlanItem, MissingReport, Product, Store, StoreInventory, User
 from ..planner.catalog import active_deals
 from ..serialize import product_json, store_json
 from ..timeutil import ATLANTIC, iso, to_utc_naive, utcnow
@@ -37,15 +37,22 @@ def _planned_demand(session: Session, store: Store) -> dict[int, dict]:
     plans = session.exec(select(MealPlan).where(MealPlan.store_id == store.id, MealPlan.current == True,  # noqa: E712
                                                 MealPlan.created_at >= utcnow() - timedelta(days=7))).all()
     out: dict[int, dict] = {}
+    weights = _weights(session, plans)
     for p in plans:
+        w = weights.get(p.household_id, 1.0)  # a synthetic sample household stands for `weight` households
         for it in session.exec(select(MealPlanItem).where(MealPlanItem.plan_id == p.id)).all():
             for ln in json.loads(it.lines):
                 if ln.get("pantry"):
                     continue
-                d = out.setdefault(ln["pid"], {"packs": 0.0, "households": set()})
-                d["packs"] += ln["packs"]
-                d["households"].add(p.household_id)
+                d = out.setdefault(ln["pid"], {"packs": 0.0, "households": {}})
+                d["packs"] += ln["packs"] * w
+                d["households"][p.household_id] = w
     return out
+
+
+def _weights(session: Session, plans) -> dict[int, float]:
+    ids = {p.household_id for p in plans}
+    return {h.id: (h.weight or 1.0) for h in session.exec(select(Household).where(Household.id.in_(ids))).all()} if ids else {}
 
 
 @router.get("/overview")
@@ -59,7 +66,7 @@ def overview(store_id: int | None = None, user: User = Depends(team), session: S
         "store": store_json(st, session),
         "open_reports": len(open_reports), "products_reported": len({r.product_id for r in open_reports}),
         "markdowns_live": sum(1 for d in deals if d.type == "markdown"),
-        "plans_this_week": len(plans),
+        "plans_this_week": round(sum(_weights(session, plans).get(p.household_id, 1.0) for p in plans)),
     }
 
 
@@ -139,7 +146,7 @@ def demand(store_id: int | None = None, user: User = Depends(team), session: Ses
                   else "Overstock: consider markdown" if on_hand > expected * 1.4 else "OK")
         rows.append({
             "product": product_json(p), "planned_packs": planned,
-            "households": len(d["households"]) if d else 0, "on_hand": on_hand, "expected_weekly": expected,
+            "households": round(sum(d["households"].values())) if d else 0, "on_hand": on_hand, "expected_weekly": expected,
             "push_weight": i.push_weight if i else 0, "in_stock": i.in_stock if i else True, "status": status,
         })
     rows.sort(key=lambda r: (r["status"] == "OK", -r["planned_packs"]))

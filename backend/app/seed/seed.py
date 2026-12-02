@@ -69,7 +69,7 @@ def generate_deals(session: Session, week_index: int = 0, keep_manual: bool = Tr
     return n
 
 
-def seed(n_synthetic: int = 240) -> None:
+def seed(n_synthetic: int = 1400) -> None:
     rng = random.Random(42)
     SQLModel.metadata.drop_all(engine)
     init_db()
@@ -112,7 +112,7 @@ def seed(n_synthetic: int = 240) -> None:
 
         for st in stores:
             for key, (p, _, _) in prods.items():
-                exp = rng.randint(15, 90)
+                exp = rng.randint(60, 420)
                 ratio = rng.choice([0.6, 0.8, 1.0, 1.0, 1.1, 1.2, 1.5, 1.9])
                 s.add(StoreInventory(store_id=st.id, product_id=p.id, expected_weekly_sales=exp,
                                      on_hand=int(exp * ratio), in_stock=rng.random() > 0.015,
@@ -172,20 +172,24 @@ def seed(n_synthetic: int = 240) -> None:
         user("admin@demo.ca", "admin1234", "Admin", "admin")
         s.commit()
 
-        # ---- synthetic households + plan history (feeds admin analytics only)
-        weights = [c[2] for c in CITIES]
+        # ---- synthetic households + plan history (feeds head-office and store-team analytics only)
+        # A survey-style sample: each synthetic household carries a weight = how many households it stands for
+        # at its store. Pilot stores get a pilot-sized following (140-260 households each); stores elsewhere in
+        # the Empire network, where people found Family Table on their own, get a few to a couple of dozen.
+        # Averages come from real plans built by the planner; totals scale with the store network.
         catalogs = {}
-        for i in range(n_synthetic):
-            cname = rng.choices([c[0] for c in CITIES], weights=weights)[0]
-            cstores = [x for x in stores if x.city_id == cities[cname].id]
-            st = rng.choice(cstores)
+        counter = {"i": 0}
+
+        def sample_household(st, weight):
+            i = counter["i"]
+            counter["i"] += 1
             u = User(email=f"synthetic{i}@demo.invalid", password_hash="!", name=f"Household {i}",
                      role="customer", synthetic=True)
             s.add(u)
             s.flush()
             adults, kids = rng.choice([(1, 0), (2, 0), (2, 1), (2, 2), (2, 3), (1, 1), (3, 0)])
             h = Household(
-                user_id=u.id, adults=adults, kids=kids,
+                user_id=u.id, adults=adults, kids=kids, weight=weight,
                 budget_weekly=rng.choice([60, 80, 100, 120, 150, 180, 220]) * (1 + 0.3 * kids),
                 budget_flex_pct=rng.choice([0, 5, 10]),
                 price_sensitivity=rng.choice(["save_max", "balanced", "balanced", "quality"]),
@@ -195,21 +199,40 @@ def seed(n_synthetic: int = 240) -> None:
                 max_cook_min=rng.choice([20, 30, 45, 60, 90]), skill=rng.choice(["beginner", "comfortable", "confident"]),
                 dinners_per_week=rng.choice([3, 4, 5, 5, 6, 7]), lunch_leftovers=rng.random() < .3,
                 plan_breakfast=rng.random() < .4, plan_lunch=rng.random() < .3, plan_snacks=rng.random() < .3,
-                city_id=cities[cname].id, store_id=st.id, prefer_local=rng.random() < .4,
+                city_id=st.city_id, store_id=st.id, prefer_local=rng.random() < .4,
                 prefer_points=rng.random() < .3, kid_friendly=kids > 0, healthy=rng.random() < .4,
                 pantry=",".join(rng.sample(PANTRY_STAPLES, rng.randint(0, 5))),
                 completed_onboarding=True,
             )
             s.add(h)
             s.flush()
-            if st.id not in catalogs:
-                catalogs[st.id] = load_catalog(s, st)
-            for _ in range(rng.choice([1, 1, 2, 3])):
-                days_ago = rng.randint(0, 41)
+            # stores outside the pilot carry no store-level data, so one catalog per banner serves them all
+            key = st.id if st.name.endswith("(Demo)") else f"banner:{st.banner}"
+            if key not in catalogs:
+                catalogs[key] = load_catalog(s, st)
+            result = build_week(catalogs[key], profile_of(h))  # same profile + catalog = same week, so build once
+            if not result.meals:
+                return
+            for _ in range(rng.choice([1, 2, 2, 3, 3, 4])):  # most households plan most weeks
+                days_ago = 41 - min(41, int(42 * rng.random() ** 0.5))  # adoption grows steadily: recent days busier, no spike
                 created = utcnow() - timedelta(days=days_ago, hours=rng.randint(0, 12))
-                result = build_week(catalogs[st.id], profile_of(h))
-                if result.meals:
-                    save_plan(s, h, st, result, created_at=created, wk=week_start(created.date()))
+                save_plan(s, h, st, result, created_at=created, wk=week_start(created.date()))
+
+        per_store = max(1, round(n_synthetic * 0.5 / len(stores)))
+        for st in stores:
+            target = rng.randint(140, 260)
+            for _ in range(per_store):
+                sample_household(st, round(target / per_store, 3))
+        s.commit()
+
+        from ..directory import BANNER_NAME, directory, store_for
+        entries = sorted(directory().items())
+        rng.shuffle(entries)
+        n_network = max(0, n_synthetic - per_store * len(stores))
+        for entry_id, d in entries[:n_network]:
+            st = store_for(s, entry_id)
+            small = BANNER_NAME.get(d["banner"]) in ("Lawtons Drugs", "Needs Convenience")
+            sample_household(st, float(rng.randint(1, 6) if small else rng.randint(4, 24)))
         s.commit()
 
         # ---- anonymous out-of-stock reports for the teammate Restock Pulse queue
@@ -222,7 +245,7 @@ def seed(n_synthetic: int = 240) -> None:
         s.commit()
         n_plans = len(s.exec(select(MealPlan)).all())
         print(f"Seeded {len(stores)} stores in {len(cities)} cities, {len(prods)} products, "
-              f"{len(RECIPES) + len(MORE_RECIPES)} recipes, {n_synthetic} synthetic households, {n_plans} plans.")
+              f"{len(RECIPES) + len(MORE_RECIPES)} recipes, {counter['i']} sample households, {n_plans} plans.")
 
 
 if __name__ == "__main__":

@@ -23,6 +23,8 @@ class User(SQLModel, table=True):
 class Household(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="user.id", index=True)
+    # head-office analytics: a synthetic sample household stands in for this many households at its store
+    weight: float = 1.0
     # Q1 who's at the table
     adults: int = 2
     kids: int = 0

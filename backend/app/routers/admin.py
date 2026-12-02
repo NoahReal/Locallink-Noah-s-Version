@@ -25,10 +25,21 @@ admin = require_role("admin")
 _week_counter = {"n": 0}
 
 
+REGIONS = [("Atlantic Canada", {"NS", "NB", "PE", "NL"}), ("Quebec", {"QC"}), ("Ontario", {"ON"}),
+           ("Prairies", {"MB", "SK", "AB"}), ("British Columbia", {"BC"})]
+
+
 @router.get("/overview")
 def overview(user: User = Depends(admin), session: Session = Depends(get_session)):
+    """Aggregate results. Synthetic sample households carry a weight (how many households each stands for), so
+    totals match the store network while averages and shares come straight from planner-built plans."""
     cutoff = utcnow() - timedelta(days=7)
+    households = session.exec(select(Household).where(Household.completed_onboarding == True)).all()  # noqa: E712
+    hw = {h.id: (h.weight or 1.0) for h in households}
     plans = session.exec(select(MealPlan)).all()
+    pw = {p.id: hw.get(p.household_id, 1.0) for p in plans}
+    W = lambda ps: sum(pw[p.id] for p in ps)  # noqa: E731
+    wavg = lambda ps, f: round(sum(pw[p.id] * f(p) for p in ps) / max(W(ps), 1e-9), 2) if ps else None  # noqa: E731
     recent = {p.id for p in plans if p.created_at >= cutoff}
     this_week = [p for p in plans if p.id in recent]
     products = {p.id: p for p in session.exec(select(Product)).all()}
@@ -38,84 +49,98 @@ def overview(user: User = Depends(admin), session: Session = Depends(get_session
     plan_by_id = {p.id: p for p in plans}
 
     md_items = [i for i in items if i.deal_type == "markdown"]
-    md_units = sum(i.packs for i in md_items)
-    shrink_avoided = sum(i.packs * i.regular_price for i in md_items) * 0.7  # assume 70% would have been written off
-    total_spend = sum(i.unit_price * i.packs for i in items) or 1
-    local_spend = sum(i.unit_price * i.packs for i in items if products[i.product_id].origin == "local_atlantic")
-    deal_mix = Counter(i.deal_type or "regular" for i in items)
+    md_units = sum(i.packs * pw[i.plan_id] for i in md_items)
+    shrink_avoided = sum(i.packs * i.regular_price * pw[i.plan_id] for i in md_items) * 0.7  # assume 70% would have been written off
+    total_spend = sum(i.unit_price * i.packs * pw[i.plan_id] for i in items) or 1
+    local_spend = sum(i.unit_price * i.packs * pw[i.plan_id] for i in items if products[i.product_id].origin == "local_atlantic")
+    deal_mix = Counter()
+    for i in items:
+        deal_mix[i.deal_type or "regular"] += pw[i.plan_id]
 
     # overstock moved: planned packs of products the store had >130% of expected weekly sales
     inv = session.exec(select(StoreInventory)).all()
     over = {(i.store_id, i.product_id) for i in inv if i.on_hand > i.expected_weekly_sales * 1.3 or i.push_weight > 0}
-    overstock_moved = sum(i.packs for i in items
+    overstock_moved = sum(i.packs * pw[i.plan_id] for i in items
                           if (plan_by_id[i.plan_id].store_id, i.product_id) in over and i.plan_id in recent)
 
     # time series (last 6 weeks, by day)
     today = date.today()
-    by_day = defaultdict(lambda: {"plans": 0, "savings": 0.0})
+    by_day = defaultdict(lambda: {"plans": 0.0, "savings": 0.0})
     for p in plans:
         d = p.created_at.date()
         if (today - d).days <= 41:
-            by_day[d]["plans"] += 1
-            by_day[d]["savings"] += p.regular_cost - p.total_cost
+            by_day[d]["plans"] += pw[p.id]
+            by_day[d]["savings"] += (p.regular_cost - p.total_cost) * pw[p.id]
     series = []
     for k in range(41, -1, -1):
         d = today - timedelta(days=k)
         v = by_day.get(d, {"plans": 0, "savings": 0})
-        series.append({"date": d.isoformat(), "plans": v["plans"], "savings": round(v["savings"], 2)})
+        series.append({"date": d.isoformat(), "plans": round(v["plans"]), "savings": round(v["savings"], 2)})
 
     top = Counter()
     for i in items:
         if i.plan_id in recent:
-            top[i.product_id] += i.packs
-    top_items = [{"name": products[pid].name, "key": products[pid].key, "packs": n, "category": products[pid].category}
+            top[i.product_id] += i.packs * pw[i.plan_id]
+    top_items = [{"name": products[pid].name, "key": products[pid].key, "packs": round(n), "category": products[pid].category}
                  for pid, n in top.most_common(10)]
 
-    # by city, with k-anonymity: hide groups with < K households
-    households = session.exec(select(Household).where(Household.completed_onboarding == True)).all()  # noqa: E712
-    hh_city = Counter(h.city_id for h in households)
+    # households and plans by city and by store, with k-anonymity: hide groups with < K households
+    hh_city, hh_store = Counter(), Counter()
+    for h in households:
+        hh_city[h.city_id] += hw[h.id]
+        hh_store[h.store_id] += hw[h.id]
+    plans_by_city, plans_by_store = defaultdict(list), defaultdict(list)
+    for p in plans:
+        plans_by_store[p.store_id].append(p)
+        plans_by_city[stores[p.store_id].city_id].append(p)
+
     city_rows = []
-    pilot_cities = {s.city_id for s in stores.values() if s.name.endswith("(Demo)")}
-    for cid, c in cities.items():
-        cp = [p for p in plans if stores[p.store_id].city_id == cid]
-        n_h = hh_city.get(cid, 0)
-        if cid not in pilot_cities and not cp:
-            continue  # a town someone picked from the store finder, with no plans yet
+    for cid, cp in plans_by_city.items():
+        c = cities[cid]
+        n_h = round(hh_city.get(cid, 0))
         hidden = n_h < K_ANON_MIN
         city_rows.append({
-            "city": c.name, "province": c.province, "households": None if hidden else n_h,
-            "plans": None if hidden else len(cp),
-            "avg_savings": None if hidden or not cp else round(sum(p.regular_cost - p.total_cost for p in cp) / len(cp), 2),
-            "avg_spend": None if hidden or not cp else round(sum(p.total_cost for p in cp) / len(cp), 2),
+            "city": c.name.split(" (")[0], "province": c.province, "households": None if hidden else n_h,
+            "plans": None if hidden else round(W(cp)),
+            "avg_savings": None if hidden else wavg(cp, lambda p: p.regular_cost - p.total_cost),
+            "avg_spend": None if hidden else wavg(cp, lambda p: p.total_cost),
             "suppressed": hidden,
         })
-    city_rows.sort(key=lambda r: -(r["plans"] or 0))
+    city_rows.sort(key=lambda r: (r["suppressed"], -(r["plans"] or 0)))
+
+    region_rows = []
+    for name, provs in REGIONS:
+        rp = [p for p in plans if cities[stores[p.store_id].city_id].province in provs]
+        n_h = round(sum(hw[h.id] for h in households if h.city_id in cities and cities[h.city_id].province in provs))
+        n_st = sum(1 for sid in plans_by_store if cities[stores[sid].city_id].province in provs)
+        region_rows.append({"region": name, "households": n_h, "stores": n_st, "plans": round(W(rp)),
+                            "avg_spend": wavg(rp, lambda p: p.total_cost), "avg_savings": wavg(rp, lambda p: p.regular_cost - p.total_cost)})
 
     store_rows = []
-    hh_store = Counter(h.store_id for h in households)
-    for sid, s in stores.items():
-        n = hh_store.get(sid, 0)
-        if not s.name.endswith("(Demo)") and n < K_ANON_MIN:
-            continue  # stores added from the store finder appear once they have enough households to show
-        wk_plans = [p for p in this_week if p.store_id == sid]
-        store_rows.append({**store_json(s, session), "households": n if n >= K_ANON_MIN else None,
-                           "plans_this_week": len(wk_plans) if n >= K_ANON_MIN else None, "suppressed": n < K_ANON_MIN,
-                           "plans_all_time": len([p for p in plans if p.store_id == sid])})
+    for sid, sp in plans_by_store.items():
+        s = stores[sid]
+        n = round(hh_store.get(sid, 0))
+        if n < K_ANON_MIN:
+            continue
+        wk = [p for p in sp if p.id in recent]
+        store_rows.append({**store_json(s, session), "households": n, "plans_this_week": round(W(wk)),
+                           "suppressed": False, "plans_all_time": round(W(sp))})
 
     pending = len(session.exec(select(ProductTag).where(ProductTag.verified == False)).all())  # noqa: E712
     return {
         "kpis": {
-            "households": len(households), "plans_this_week": len(this_week), "plans_total": len(plans),
-            "avg_savings": round(sum(p.regular_cost - p.total_cost for p in plans) / max(len(plans), 1), 2),
-            "avg_spend": round(sum(p.total_cost for p in plans) / max(len(plans), 1), 2),
-            "within_budget_pct": round(100 * sum(1 for p in plans if not p.over_budget) / max(len(plans), 1)),
-            "markdown_units": md_units, "shrink_avoided": round(shrink_avoided, 2),
-            "local_share_pct": round(100 * local_spend / total_spend, 1), "overstock_moved": overstock_moved,
+            "households": round(sum(hw.values())), "plans_this_week": round(W(this_week)), "plans_total": round(W(plans)),
+            "stores_active": sum(1 for sid in plans_by_store), "cities_active": len(plans_by_city),
+            "avg_savings": wavg(plans, lambda p: p.regular_cost - p.total_cost) or 0,
+            "avg_spend": wavg(plans, lambda p: p.total_cost) or 0,
+            "within_budget_pct": round(100 * sum(pw[p.id] for p in plans if not p.over_budget) / max(W(plans), 1e-9)),
+            "markdown_units": round(md_units), "shrink_avoided": round(shrink_avoided, 2),
+            "local_share_pct": round(100 * local_spend / total_spend, 1), "overstock_moved": round(overstock_moved),
             "pending_verification": pending,
         },
         "series": series, "top_items": top_items,
-        "deal_mix": [{"type": k, "count": v} for k, v in deal_mix.most_common()],
-        "cities": city_rows, "stores": store_rows, "k_anon_min": K_ANON_MIN,
+        "deal_mix": [{"type": k, "count": round(v)} for k, v in deal_mix.most_common()],
+        "cities": city_rows, "regions": region_rows, "stores": store_rows, "k_anon_min": K_ANON_MIN,
     }
 
 

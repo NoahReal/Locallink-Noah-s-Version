@@ -229,3 +229,16 @@ def test_taste_picks_steer_the_week():
         plan = c.post("/api/plans/generate", json={"keep_locked": False}).json()
         picked = [m for m in plan["meals"] if any(r["text"] == "One of your picks: Soups & stews" for r in m["reasons"])]
         assert len(picked) >= 2
+
+
+def test_head_office_totals_are_weighted_to_pilot_scale():
+    seed(n_synthetic=60)
+    with TestClient(app) as c:
+        c.post("/api/auth/login", json={"email": "admin@demo.ca", "password": "admin1234"})
+        d = c.get("/api/admin/overview").json()
+        k = d["kpis"]
+        assert k["households"] > 1000  # 24 pilot stores at 140-260 households each, plus stores elsewhere
+        assert 40 < k["avg_spend"] < 200 and 0 < k["avg_savings"] < k["avg_spend"]
+        assert sum(r["households"] for r in d["regions"]) <= k["households"]
+        assert all(s["households"] >= d["k_anon_min"] for s in d["stores"])
+        assert any(r["region"] != "Atlantic Canada" and r["households"] > 0 for r in d["regions"])
